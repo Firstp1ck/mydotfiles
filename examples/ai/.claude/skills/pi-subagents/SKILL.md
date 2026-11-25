@@ -71,6 +71,8 @@ model. Never use a family lookup when the user named an exact model.
   by default, or under `PI_DELEGATE_RUNS`. They hold task text, transcripts and
   session IDs, so both scripts reject a relative path or one inside a Git work
   tree. Keep IDs and inspect `final.md`, traces, exit status, and actual diffs.
+- Each run belongs to the project that started it and runs one launch at a time.
+  An `--id` from another project, or one that is already running, exits `2`.
 - Reuse worker IDs for corrections when safe. Every review or re-check gets a
   fresh ID and context, including previous findings and responses.
 - Exit `3` means `BLOCKED:`, `124` timeout, and `4` both fallback engines unavailable, `2` a usage or settings error. Other

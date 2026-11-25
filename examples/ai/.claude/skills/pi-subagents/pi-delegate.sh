@@ -46,7 +46,8 @@
 # Artifacts: $PI_DELEGATE_RUNS/<id>/{final.md,run-N.jsonl,task-N.md} (+ claude-session for Claude
 #   Code children, engine/pi-session after a fallback, failed-N*.{jsonl,txt} for the failed attempt)
 #   default PI_DELEGATE_RUNS = ${XDG_CACHE_HOME:-~/.cache}/pi-delegate/<cwd name>-<path hash>.
-#   Each run records its project path; an --id from another project is refused.
+#   Each run records its project path; an --id from another project is refused, and
+#   a second launch while the same --id is running exits 2.
 #   The run directory holds task text, logs and session ids, so it must be an absolute
 #   path outside every Git work tree.
 # Exit: 0 ok, 2 usage or settings error, 3 child reported BLOCKED:, 4 both fallback
@@ -67,7 +68,7 @@ LATEST_CACHE="${PI_DELEGATE_MODEL_CACHE:-$(dirname "$RUNS")/.latest-models}"
 latest() {  # latest <provider>/<family> -> <provider>/gpt-<newest version>-<family>, cached 6 h
   local prov="${1%%/*}" fam="${1#*/}" f m
   case "$1" in */*) ;; *) echo "pi-delegate: latest: needs <provider>/<family>; got '$1'" >&2; return 2 ;; esac
-  [[ "$prov$fam" =~ ^[A-Za-z0-9._-]+$ ]] || { echo "pi-delegate: bad latest: value '$1'" >&2; return 2; }
+  [[ "$prov" =~ ^[A-Za-z0-9._-]+$ && "$fam" =~ ^[A-Za-z0-9._-]+$ ]] || { echo "pi-delegate: latest: needs a non-empty <provider>/<family>; got '$1'" >&2; return 2; }
   f="$LATEST_CACHE/$prov--$fam"
   mkdir -p "$LATEST_CACHE"
   if [ -z "${PI_DELEGATE_REFRESH:-}" ] && [ -n "$(find "$f" -mmin -360 2>/dev/null)" ]; then cat "$f"; return 0; fi
@@ -233,6 +234,42 @@ while [ $# -gt 0 ]; do
     *) TASK="$*"; break ;;
   esac
 done
+[ -n "$ID" ] || ID="$ROLE-$(date +%Y%m%d-%H%M%S)"
+[[ "$ID" =~ ^[A-Za-z0-9._-]+$ ]] || die "id must match [A-Za-z0-9._-]+"
+DIR="$RUNS/$ID"; mkdir -p "$DIR"
+# One pi-delegate at a time per run. mkdir is atomic, so the lock also makes the
+# project check below race-free. A lock whose owner has died is taken over.
+LOCK="$DIR/.lock"
+if ! mkdir "$LOCK" 2>/dev/null; then
+  owner="$(cat "$LOCK/pid" 2>/dev/null)"
+  if [ -n "$owner" ] && kill -0 "$owner" 2>/dev/null; then die "run '$ID' is in use by process $owner"; fi
+  rm -rf "$LOCK"
+  mkdir "$LOCK" 2>/dev/null || die "run '$ID' is in use by another pi-delegate"
+fi
+printf '%s\n' "$$" > "$LOCK/pid"
+# A run that never started a turn leaves nothing behind, not even its claim.
+release_run() {
+  rm -rf "$LOCK"
+  if ! ls "$DIR"/run-*.jsonl >/dev/null 2>&1; then
+    rm -f "$DIR/project" "$DIR"/task-*.md
+    rmdir "$DIR" 2>/dev/null
+  fi
+  return 0
+}
+trap release_run EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+# A run may only continue in the project that started it, so a reused --id (or a
+# shared PI_DELEGATE_RUNS) never replays another project's tasks to a child. This
+# runs before model lookup, so a refused run starts no process at all.
+PROJECT="$(pwd -P)"
+if [ -s "$DIR/project" ]; then
+  [ "$(cat "$DIR/project")" = "$PROJECT" ] || die "run '$ID' belongs to $(cat "$DIR/project"); use another --id"
+elif ls "$DIR"/run-*.jsonl >/dev/null 2>&1; then
+  die "run '$ID' has no recorded project; use another --id"
+else
+  printf '%s\n' "$PROJECT" > "$DIR/project"
+fi
 [ -n "$MODEL" ] || MODEL="$(role_model "$MODEL_VAR")" || exit 2
 # A --model override on claude-task is also the model a fallback returns to.
 [ "$ROLE" = claude-task ] && CLAUDE_MODEL="$MODEL"
@@ -260,20 +297,6 @@ Supplied context (from a previous scout/review run):
 $(cat "$CONTEXT")"
 fi
 
-[ -n "$ID" ] || ID="$ROLE-$(date +%Y%m%d-%H%M%S)"
-[[ "$ID" =~ ^[A-Za-z0-9._-]+$ ]] || die "id must match [A-Za-z0-9._-]+"
-DIR="$RUNS/$ID"; mkdir -p "$DIR"
-# A run may only continue in the project that started it, so a reused --id (or a
-# shared PI_DELEGATE_RUNS) never replays another project's tasks to a child.
-PROJECT="$(pwd -P)"
-if [ -s "$DIR/project" ]; then
-  [ "$(cat "$DIR/project")" = "$PROJECT" ] || die "run '$ID' belongs to $(cat "$DIR/project"); use another --id"
-elif ls "$DIR"/run-*.jsonl >/dev/null 2>&1; then
-  die "run '$ID' has no recorded project; use another --id"
-else
-  printf '%s
-' "$PROJECT" > "$DIR/project"
-fi
 N=$(ls "$DIR"/run-*.jsonl 2>/dev/null | wc -l); N=$((N+1))
 LOG="$DIR/run-$N.jsonl"
 printf '%s\n' "$TASK" > "$DIR/task-$N.md"
