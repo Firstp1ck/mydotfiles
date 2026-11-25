@@ -37,6 +37,7 @@
 .config/input-remapper-2/xmodmap.json
 .local/share/calcurse/
 .config/gh/hosts.yml
+.config/gh/config.yml
 .config/glab-cli/config.yml
 .config/yt-tui/config.jsonc
 .config/yt-tui/history.json

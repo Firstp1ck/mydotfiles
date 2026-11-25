@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 
 # Usage: brightness.sh get | +10 | -10 | 50
-# DDC_BUSES (personal.env) lists I2C bus numbers, e.g. "7 8"; when it is empty
-# every display ddcutil detects is used, which is slower but needs no setup.
+# DDC_BUSES (personal.env) lists I2C bus numbers from `ddcutil detect`; when it
+# is empty every display ddcutil detects is used, which is slower but needs no setup.
 
 # shellcheck source=/dev/null
 . "$HOME/.local/scripts/lib/personal_env.sh" || exit 1

@@ -38,6 +38,9 @@ _darcs
 .*\.bak
 .*\.bak-.*
 .*\.orig
+\.DS_Store
+# Aider writes chat history and tag caches next to the tracked config.
+\.aider(?!\.conf\.yml$|ignore$).*
 ^/\.config/fish/fish_variables
 ^/\.local/share/fish
 ^/\.config/discord
@@ -48,7 +51,7 @@ _darcs
 ^/\.local/share/chatgpt-voice
 ^/\.config/input-remapper-2/(config|xmodmap)\.json
 ^/\.local/share/calcurse
-^/\.config/gh/hosts\.yml
+^/\.config/gh/(hosts|config)\.yml
 ^/\.config/glab-cli/config\.yml
 ^/\.config/yt-tui/(config\.jsonc|history\.json)
 ^/\.config/pacsea/lists
@@ -75,3 +78,5 @@ USER\.md
 MEMORY\.md
 LEARNINGS
 learnings\.env
+memory
+sessions

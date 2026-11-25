@@ -16,6 +16,8 @@ load_personal_env() {
         line="${line%$'\r'}"
         case "$line" in
             '' | \#*) continue ;;
+            *=*) ;;
+            *) continue ;;
         esac
         key="${line%%=*}"
         [[ "$key" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]] || continue

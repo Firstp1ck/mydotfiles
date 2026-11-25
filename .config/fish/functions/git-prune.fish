@@ -11,14 +11,14 @@ function git-prune --description "List and optionally delete orphaned git branch
     command git fetch --all --prune
 
     # Collect orphaned local branches: upstream is [gone]
-    set -l orphan_locals (command git for-each-ref --format='%(refname:short) %(upstream:track)' refs/heads \
-        | awk '$2 == "[gone]" {print $1}')
+    set -l orphan_locals (command git for-each-ref --format='%(refname:short) %(upstream:track)' refs/heads |
+        awk '$2 == "[gone]" {print $1}')
 
     # Collect orphaned remote branches: on origin but no matching local branch name
     set -l local_names (command git for-each-ref --format='%(refname:short)' refs/heads)
-    set -l orphan_remotes (command git for-each-ref --format='%(refname:short)' refs/remotes/origin \
-        | grep -vE '^origin/(HEAD|main|master)$' \
-        | awk -v locals="$local_names" '
+    set -l orphan_remotes (command git for-each-ref --format='%(refname:short)' refs/remotes/origin |
+        grep -vE '^origin/(HEAD|main|master)$' |
+        awk -v locals="$local_names" '
             BEGIN{
                 n=split(locals, a, " ")
                 for(i=1;i<=n;i++) L[a[i]]=1

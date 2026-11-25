@@ -288,13 +288,14 @@ Contributions are welcome! Please feel free to submit a Pull Request.
 ### Leak Check
 
 This is a public repository; personal values belong in the untracked files
-above. A pre-commit hook scans staged changes for home and mount paths,
-private IP addresses, email and MAC addresses, tokens, and your user and host
-names:
+above. A pre-commit hook scans staged changes for Linux and Windows home
+paths, mount paths, private IP addresses, email and MAC addresses, tokens, and
+your user and host names:
 
 ```bash
 git config core.hooksPath .githooks
 ./.local/scripts/leak-check.sh --all   # scan the whole tree
+./.local/scripts/leak-check.sh --self-test   # check the scanner itself
 ```
 
 List further identifiers (account handles, real name, host or network names)

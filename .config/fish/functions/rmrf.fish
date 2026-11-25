@@ -27,13 +27,13 @@ function rmrf -d "rm -rf with pv progress (safe filenames, sudo option)"
     end
 
     if set -q _flag_dry_run[1]
-        $find_cmd $paths -depth -print0 2>/dev/null \
-        | pv --force --null --size $total \
-        | xargs -0 -r echo $rm_cmd
+        $find_cmd $paths -depth -print0 2>/dev/null |
+        pv --force --null --size $total |
+        xargs -0 -r echo $rm_cmd
     else
-        $find_cmd $paths -depth -print0 2>/dev/null \
-        | pv --force --null --size $total \
-        | xargs -0 -r $rm_cmd
+        $find_cmd $paths -depth -print0 2>/dev/null |
+        pv --force --null --size $total |
+        xargs -0 -r $rm_cmd
     end
 end
 
