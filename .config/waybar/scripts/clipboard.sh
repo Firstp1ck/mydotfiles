@@ -23,8 +23,7 @@ done
 # 3. Float the window if found
 if $window_found; then
     # Focus and float using hyprctl commands
-    # hyprctl dispatch focuswindow "pid:$alacritty_pid"
-    hyprctl dispatch focuswindow "pid:$kitty_pid"
+    hyprctl dispatch "hl.dsp.focus({ window = \"pid:$kitty_pid\" })"
     ~/.config/hypr/scripts/toggle_floating.sh
 else
     echo "Error: Kitty clipboard window not detected within $timeout seconds"

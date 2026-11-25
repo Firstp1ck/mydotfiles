@@ -1,8 +1,9 @@
 -- Copy to keybindings.lua in this directory (untracked) for optional binds.
 -- The Waybar keybind viewer reads only sources_lua/keybindings.lua, so binds
 -- here (and any secrets they reference) stay out of it.
+local shell = require("sources_lua.shell")
 local vars = rawget(_G, "HYPR_VARS") or {}
-local hyprscripts = vars.hyprscripts or "~/.config/hypr/scripts"
+local hyprscripts = shell.quote(vars.hyprscripts)
 
 -- Save the GPU Screen Recorder replay buffer
 -- hl.bind("SUPER + SHIFT + S", hl.dsp.exec_cmd(hyprscripts .. "/save_replay.sh"))

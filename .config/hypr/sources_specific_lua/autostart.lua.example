@@ -1,7 +1,9 @@
 -- Copy to autostart.lua in this directory (untracked) for per-machine
 -- starts. Keep only the lines for tools you have installed and configured.
+local shell = require("sources_lua.shell")
 local vars = rawget(_G, "HYPR_VARS") or {}
-local hyprscripts = vars.hyprscripts or "~/.config/hypr/scripts"
+local hyprscripts = shell.quote(vars.hyprscripts)
+local wayscripts = shell.quote(vars.wayscripts)
 
 hl.on("hyprland.start", function()
     -- Messaging on workspace 4
@@ -18,8 +20,11 @@ hl.on("hyprland.start", function()
     -- Tor client (needs the tor package and a configured torrc)
     -- hl.exec_cmd(hyprscripts .. "/tor_connection.sh")
 
-    -- AMD GPU monitoring and clock cap (RADEONTOP_BUS / GPU_SYSFS_PATH)
+    -- AMD GPU monitoring (RADEONTOP_BUS)
     -- hl.exec_cmd(hyprscripts .. "/radeontop_logger.sh")
+    -- The AMD clock cap needs root, so run it by hand rather than at login:
+    --   sudo ~/.config/hypr/scripts/gpu-clock-cap.sh /sys/bus/pci/devices/<DEVICE> apply <MHZ>
+    -- (<DEVICE> from `ls -l /sys/class/drm/card*/device`; `undo` restores it)
 
     -- Drive health and Btrfs space notifications
     -- hl.exec_cmd(hyprscripts .. "/check_ssd.sh --non-interactive")
@@ -32,5 +37,5 @@ hl.on("hyprland.start", function()
     -- hl.exec_cmd(hyprscripts .. "/hue_sync_monitor.sh")
 
     -- Waybar voice launcher (see .config/waybar/optional-modules.jsonc.example)
-    -- hl.exec_cmd((vars.wayscripts or "~/.config/waybar/scripts") .. "/chatgpt_wake.sh start")
+    -- hl.exec_cmd(wayscripts .. "/chatgpt_wake.sh start")
 end)

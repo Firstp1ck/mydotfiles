@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Usage: toggle_vpn.sh {on|off|toggle|status} [interface]
+# Usage: toggle_vpn.sh {on|off|toggle|status|check-iface} [interface]
+# check-iface only validates the name, so callers can reject it before asking
+# for a password.
 # vpn_toggle_wrapper.sh passes the interface as an argument because pkexec and
 # sudo drop the caller's environment; WAYBAR_VPN_IFACE covers direct calls.
 IFACE="${2:-${WAYBAR_VPN_IFACE:-}}"
@@ -14,6 +16,9 @@ fi
 if [[ ! "$IFACE" =~ ^[A-Za-z0-9_.-]{1,15}$ || "$IFACE" == .* ]]; then
   echo "Invalid WireGuard interface name: $IFACE" >&2
   exit 1
+fi
+if [[ "${1:-}" == "check-iface" ]]; then
+  exit 0
 fi
 CONFIG_FILE="/etc/wireguard/${IFACE}.conf"
 
@@ -38,11 +43,11 @@ enable_ipv6() {
 # Check if required commands exist
 check_commands() {
   local missing_commands=()
-  
+
   if ! command -v ip &>/dev/null; then
     missing_commands+=("ip")
   fi
-  
+
   if [ ${#missing_commands[@]} -gt 0 ]; then
     echo "Error: Missing required commands: ${missing_commands[*]}" >&2
     exit 1
@@ -54,33 +59,33 @@ is_networkmanager_managed() {
   if ! command -v nmcli &>/dev/null; then
     return 1
   fi
-  
+
   # Check if connection exists in NetworkManager (even if inactive)
   if nmcli connection show "$IFACE" &>/dev/null 2>&1; then
     return 0
   fi
-  
+
   # Also check if any connection uses this interface name
   # Temporarily disable set -e for this check
   set +e
   nmcli -t connection show 2>/dev/null | grep -q "^$IFACE:" 2>/dev/null
   local grep_result=$?
   set -e
-  
+
   if [ $grep_result -eq 0 ]; then
     return 0
   fi
-  
+
   # Check if interface is managed by NetworkManager (even if connection profile doesn't exist)
   set +e
   nmcli device status 2>/dev/null | grep -q "^$IFACE" 2>/dev/null
   grep_result=$?
   set -e
-  
+
   if [ $grep_result -eq 0 ]; then
     return 0
   fi
-  
+
   return 1
 }
 
@@ -91,22 +96,22 @@ sync_networkmanager_config() {
   if ! command -v nmcli &>/dev/null; then
     return 1
   fi
-  
+
   # Check if config file exists
   if [ ! -f "$CONFIG_FILE" ]; then
     echo "Warning: Config file $CONFIG_FILE not found, cannot sync" >&2
     return 1
   fi
-  
+
   # Extract peer public key from config file
   local config_peer_key
   config_peer_key=$($SUDO_CMD grep "^PublicKey" "$CONFIG_FILE" 2>/dev/null | head -1 | cut -d'=' -f2- | tr -d ' ')
-  
+
   if [ -z "$config_peer_key" ]; then
     echo "Warning: Could not extract peer public key from config file" >&2
     return 1
   fi
-  
+
   # Check if NetworkManager connection exists
   if ! nmcli connection show "$IFACE" &>/dev/null 2>&1; then
     # Connection doesn't exist, import it
@@ -119,7 +124,7 @@ sync_networkmanager_config() {
       return 1
     fi
   fi
-  
+
   # Get peer public key from NetworkManager connection file
   # The peer key is stored as a section header: [wireguard-peer.KEY]
   local nm_peer_key
@@ -128,17 +133,17 @@ sync_networkmanager_config() {
     # Extract peer key from section header [wireguard-peer.KEY]
     nm_peer_key=$($SUDO_CMD grep "^\[wireguard-peer\." "$nm_conn_file" 2>/dev/null | head -1 | sed 's/\[wireguard-peer\.//' | sed 's/\]$//')
   fi
-  
+
   # Compare keys
   if [ "$config_peer_key" != "$nm_peer_key" ]; then
     echo "NetworkManager connection is out of sync with config file" >&2
     echo "  Config peer key: $config_peer_key" >&2
     echo "  NM peer key:     $nm_peer_key" >&2
     echo "Re-importing config into NetworkManager..." >&2
-    
+
     # Delete old connection and re-import
     $SUDO_CMD nmcli connection delete "$IFACE" 2>/dev/null || true
-    
+
     if $SUDO_CMD nmcli connection import type wireguard file "$CONFIG_FILE" 2>/dev/null; then
       echo "Successfully re-imported WireGuard config into NetworkManager" >&2
       return 0
@@ -147,7 +152,7 @@ sync_networkmanager_config() {
       return 1
     fi
   fi
-  
+
   # Keys match, connection is in sync
   return 0
 }
@@ -155,17 +160,17 @@ sync_networkmanager_config() {
 # Check if WireGuard config file exists (only needed for wg-quick)
 check_config() {
   local cmd_to_check="${1:-}"
-  
+
   # If managed by NetworkManager, we don't need the config file
   if is_networkmanager_managed; then
     return 0
   fi
-  
+
   # If interface already exists and is up, we don't need the config file
   if is_up && ip link show dev "$IFACE" 2>/dev/null | grep -qE "<.*UP.*>"; then
     return 0
   fi
-  
+
   # If NetworkManager is available, prefer it over wg-quick
   # NetworkManager can handle WireGuard interfaces even without explicit connection profiles
   if command -v nmcli &>/dev/null; then
@@ -181,7 +186,7 @@ check_config() {
         ;;
     esac
   fi
-  
+
   # Otherwise, we need the config file for wg-quick
   if [ ! -f "$CONFIG_FILE" ]; then
     echo "Error: WireGuard config file not found: $CONFIG_FILE" >&2
@@ -217,22 +222,22 @@ check_default_route() {
 # Restore default route if missing
 restore_default_route() {
   echo "Checking for network interfaces..." >&2
-  
+
   # Find active network interfaces (excluding VPN, loopback, docker, virbr, etc.)
   local ifaces
   ifaces=$(ip -o link show up 2>/dev/null | awk -F': ' '{print $2}' | grep -vE "^(lo|$IFACE|docker|virbr|br-|veth)" | head -5)
-  
+
   for iface in $ifaces; do
     echo "Checking interface: $iface" >&2
-    
+
     # Check if this interface has a gateway configured
     local gateway
     gateway=$(ip route show dev "$iface" 2>/dev/null | awk '/via/ {print $3; exit}')
-    
+
     if [ -n "$gateway" ]; then
       echo "Found gateway $gateway on $iface, adding default route..." >&2
       $SUDO_CMD ip route add default via "$gateway" dev "$iface" 2>/dev/null || true
-      
+
       # Check if route was added
       if check_default_route; then
         echo "Default route restored via $iface" >&2
@@ -240,7 +245,7 @@ restore_default_route() {
       fi
     fi
   done
-  
+
   echo "Could not automatically restore default route" >&2
   return 1
 }
@@ -262,7 +267,7 @@ check_dns() {
 # Diagnose connectivity issues
 diagnose_connectivity() {
   echo "=== Connectivity Diagnosis ===" >&2
-  
+
   # Check default route
   if ! check_default_route; then
     echo "ERROR: No default route found!" >&2
@@ -273,14 +278,14 @@ diagnose_connectivity() {
     echo "✓ Default route exists" >&2
     ip route show default >&2
   fi
-  
+
   # Check DNS
   if ! check_dns; then
     echo "WARNING: DNS configuration may be broken" >&2
   else
     echo "✓ DNS configuration looks OK" >&2
   fi
-  
+
   # Check if we can reach a gateway
   local gateway
   gateway=$(ip route show default | awk '{print $3}' | head -n1)
@@ -291,7 +296,7 @@ diagnose_connectivity() {
       echo "WARNING: Cannot ping gateway: $gateway" >&2
     fi
   fi
-  
+
   return 0
 }
 
@@ -300,17 +305,17 @@ is_up() {
   if ! ip link show dev "$IFACE" &>/dev/null; then
     return 1
   fi
-  
+
   # Check if interface has UP flag
   if ! ip link show dev "$IFACE" 2>/dev/null | grep -qE "<.*UP.*>"; then
     return 1
   fi
-  
+
   # Check if interface has an IP address (more reliable indicator of active VPN)
   if ! ip addr show dev "$IFACE" 2>/dev/null | grep -q "inet "; then
     return 1
   fi
-  
+
   return 0
 }
 
@@ -333,12 +338,12 @@ case "$cmd" in
       echo "Warning: $IFACE is already up" >&2
       exit 0
     fi
-    
+
     # Always try NetworkManager first if available (preferred method)
     if command -v nmcli &>/dev/null; then
       # Ensure NetworkManager connection is in sync with config file
       sync_networkmanager_config
-      
+
       # Try to bring up via NetworkManager connection
       if nmcli connection up "$IFACE" 2>/dev/null; then
         # Success
@@ -354,7 +359,7 @@ case "$cmd" in
       # If both fail, NetworkManager might not have the connection configured
       # Fall through to wg-quick
     fi
-    
+
     # Fallback to wg-quick if NetworkManager is not available or failed
     # Try to bring up with wg-quick
     # Check if sudo is available and can be used
@@ -362,23 +367,23 @@ case "$cmd" in
       echo "Error: sudo password required. Please use the wrapper script (vpn_toggle_wrapper.sh) or run with sudo." >&2
       exit 1
     fi
-    
+
     echo "Attempting to bring up $IFACE using wg-quick..." >&2
-    
+
     # Fix resolvconf signature mismatch before starting VPN
     if command -v resolvconf &>/dev/null; then
       echo "Updating resolvconf to fix potential signature mismatch..." >&2
       $SUDO_CMD resolvconf -u 2>/dev/null || true
     fi
-    
+
     # Disable set -e temporarily to capture exit code
     set +e
     OUTPUT=$($SUDO_CMD wg-quick up "$IFACE" 2>&1)
     EXIT_CODE=$?
     set -e
-    
+
     echo "wg-quick exit code: $EXIT_CODE" >&2
-    
+
     # Check if it's just a resolvconf issue (interface might still be up)
     if [ $EXIT_CODE -ne 0 ]; then
       sleep 1
@@ -391,7 +396,7 @@ case "$cmd" in
         INTERFACE_UP="no"
       fi
       set -e
-      
+
       if [ "$INTERFACE_UP" = "yes" ]; then
         # Interface is up despite error - likely just DNS/resolvconf issue
         echo "Warning: VPN interface is up, but DNS configuration had issues" >&2
@@ -423,7 +428,7 @@ case "$cmd" in
       echo "Warning: $IFACE is already down" >&2
       exit 0
     fi
-    
+
     # Try NetworkManager first if available
     if command -v nmcli &>/dev/null; then
       if nmcli connection down "$IFACE" 2>/dev/null || nmcli device disconnect "$IFACE" 2>/dev/null; then
@@ -451,7 +456,7 @@ case "$cmd" in
         exit 1
       fi
     fi
-    
+
     # Restore routing after disconnect
     sleep 1
     if ! check_default_route; then
@@ -521,7 +526,7 @@ case "$cmd" in
       if command -v nmcli &>/dev/null; then
         # Ensure NetworkManager connection is in sync with config file
         sync_networkmanager_config
-        
+
         # Try to bring up via NetworkManager connection
         if nmcli connection up "$IFACE" 2>/dev/null; then
           # Success
@@ -537,7 +542,7 @@ case "$cmd" in
         # If both fail, NetworkManager might not have the connection configured
         # Fall through to wg-quick
       fi
-      
+
       # Fallback to wg-quick if NetworkManager is not available or failed
       # Try to bring up with wg-quick
       # Check if we need sudo and if it's available
@@ -545,14 +550,14 @@ case "$cmd" in
         echo "Error: sudo password required. Please use the wrapper script (vpn_toggle_wrapper.sh) or run with sudo." >&2
         exit 1
       fi
-      
+
       echo "Attempting to bring up $IFACE using wg-quick..." >&2
-      
+
       # Create a temporary config without DNS to avoid resolvconf issues
       # NetworkManager already handles DNS, so we don't need wg-quick to do it
       CONFIG_FILE="/etc/wireguard/${IFACE}.conf"
       TEMP_CONFIG=""
-      
+
       if [ -f "$CONFIG_FILE" ] && grep -q "^DNS" "$CONFIG_FILE"; then
         echo "Creating temporary config without DNS to avoid resolvconf conflicts..." >&2
         TEMP_CONFIG=$(mktemp)
@@ -562,13 +567,13 @@ case "$cmd" in
           $SUDO_CMD cat "$CONFIG_FILE" | grep -v "^DNS" > "$TEMP_CONFIG"
         }
         $SUDO_CMD chmod 600 "$TEMP_CONFIG"
-        
+
         # Bring up using the temp config
         set +e
         OUTPUT=$($SUDO_CMD wg-quick up "$TEMP_CONFIG" 2>&1)
         EXIT_CODE=$?
         set -e
-        
+
         # Rename the interface if needed (wg-quick uses filename as interface name)
         TEMP_IFACE=$(basename "$TEMP_CONFIG" .conf)
         if [ "$EXIT_CODE" -eq 0 ] && [ "$TEMP_IFACE" != "$IFACE" ]; then
@@ -576,7 +581,7 @@ case "$cmd" in
           # Actually wg-quick uses full path, so interface name will be the temp file name
           # Let's just use the original config but suppress the resolvconf error
           $SUDO_CMD wg-quick down "$TEMP_CONFIG" 2>/dev/null || true
-          
+
           # Try original config with resolvconf fix
           if command -v resolvconf &>/dev/null; then
             $SUDO_CMD resolvconf -u 2>/dev/null || true
@@ -586,7 +591,7 @@ case "$cmd" in
           EXIT_CODE=$?
           set -e
         fi
-        
+
         # Clean up temp file
         rm -f "$TEMP_CONFIG" 2>/dev/null || true
       else
@@ -599,12 +604,12 @@ case "$cmd" in
         EXIT_CODE=$?
         set -e
       fi
-      
+
       # Always show output for debugging
       if [ $EXIT_CODE -ne 0 ]; then
         echo "wg-quick exited with code $EXIT_CODE" >&2
       fi
-      
+
       # Check if it's just a resolvconf issue (interface might still be up)
       if [ $EXIT_CODE -ne 0 ]; then
         sleep 1
@@ -617,7 +622,7 @@ case "$cmd" in
           INTERFACE_UP="no"
         fi
         set -e
-        
+
         if [ "$INTERFACE_UP" = "yes" ]; then
           # Interface is up despite error - success
           echo "VPN is now UP (DNS handled by NetworkManager)" >&2
@@ -669,17 +674,17 @@ case "$cmd" in
       fi
       sleep 1
     fi
-    
+
     # Restore default route
     if ! check_default_route; then
       echo "Restoring default route..." >&2
       restore_default_route
       sleep 1
     fi
-    
+
     # Run diagnostics
     diagnose_connectivity
-    
+
     if check_default_route && check_dns; then
       echo "Connectivity should be restored. Try pinging a host to verify." >&2
     else
@@ -696,4 +701,3 @@ case "$cmd" in
     exit 2
     ;;
 esac
-

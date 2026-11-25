@@ -1,13 +1,15 @@
+local shell = require("sources_lua.shell")
 local vars = rawget(_G, "HYPR_VARS") or {}
-local hyprscripts = vars.hyprscripts or "~/.config/hypr/scripts"
-local wayscripts = vars.wayscripts or "~/.config/waybar/scripts"
+local config_home = os.getenv("XDG_CONFIG_HOME") or ((os.getenv("HOME") or "") .. "/.config")
+-- Quoted directory prefixes: "'/dir with space'/name.sh" stays one shell word.
+local hyprscripts = shell.quote(vars.hyprscripts or (config_home .. "/hypr/scripts"))
+local wayscripts = shell.quote(vars.wayscripts or (config_home .. "/waybar/scripts"))
 
 -- Optional per-machine starts (game launchers, recorder, voice helpers and
 -- similar) belong in sources_specific_lua/autostart.lua; see the example there.
 hl.on("hyprland.start", function()
     -- Use KDE's working Polkit agent; running both agents conflicts.
     -- hl.exec_cmd("systemctl --user start hyprpolkitagent")
-    hl.exec_cmd([[hyprctl keyword input:kb_numlock true && date "+%Y-%m-%d %H:%M:%S" > /tmp/numlock-set]])
     hl.exec_cmd("/usr/lib/polkit-kde-authentication-agent-1")
     -- Start Notifications Daemon
     hl.exec_cmd("swaync")
@@ -19,20 +21,29 @@ hl.on("hyprland.start", function()
     hl.exec_cmd(hyprscripts .. "/wofi_launcher.py --refresh-data")
     -- Static Wallpaper
     hl.exec_cmd("hyprpaper")
-    hl.exec_cmd(hyprscripts .. "/change_wallpaper.sh")
+    -- The randomizer stays off until HYPR_WALLPAPER.dir is set in
+    -- sources_specific_lua/change_wallpaper.lua; hyprpaper.conf covers the rest.
+    -- This callback runs after hyprland.lua has loaded change_wallpaper.lua.
+    local wallpaper = rawget(_G, "HYPR_WALLPAPER") or {}
+    local wallpaper_enabled = wallpaper.dir ~= nil and wallpaper.dir ~= ""
+    if wallpaper_enabled then
+        hl.exec_cmd(hyprscripts .. "/change_wallpaper.sh")
+    end
     -- Start Pyprland for Scratchpad-Terminal
     hl.exec_cmd("pypr")
     -- Persistent Clipboard
     hl.exec_cmd("wl-clip-persist --clipboard regular")
     hl.exec_cmd("wl-clipboard-history -t")
-    -- hypridle is started by its systemd user unit (hypridle.service).
-    -- A second instance here steals org.freedesktop.ScreenSaver, so the unit's
-    -- instance never sees browser D-Bus idle inhibits and locks during video.
+    -- Idle locking: an enabled hypridle.service starts it (see README). A second
+    -- instance steals org.freedesktop.ScreenSaver, so the unit's instance would
+    -- miss browser D-Bus idle inhibits and lock during video; start one here
+    -- only when the unit is not enabled and nothing runs yet.
+    hl.exec_cmd("systemctl --user is-enabled --quiet hypridle.service || pgrep -x hypridle >/dev/null || exec hypridle")
     hl.exec_cmd("systemctl --user start app-org.kde.xwaylandvideobridge@autostart.service")
     -- Mouse with additional buttons: set vars.mouse locally
     -- (name from `libinput list-devices`) to autoload its input-remapper preset.
     if vars.mouse and vars.mouse ~= "" then
-        hl.exec_cmd("input-remapper-control --command autoload --device " .. string.format("%q", vars.mouse))
+        hl.exec_cmd("input-remapper-control --command autoload --device " .. shell.quote(vars.mouse))
     end
     -- Cursor theme
     hl.exec_cmd("hyprctl setcursor " .. (vars.cursor or "rose-pine-hyprcursor") .. " 24")
@@ -51,5 +62,5 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("blueman-tray")
     -- Input method framework, used by the keyboard layout toggle
     hl.exec_cmd("fcitx5")
-    hl.exec_cmd([[sleep 1; ]] .. hyprscripts .. "/Startup_check.sh")
+    hl.exec_cmd("sleep 1; " .. hyprscripts .. "/Startup_check.sh" .. (wallpaper_enabled and " --check-wallpaper" or ""))
 end)

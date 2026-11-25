@@ -46,8 +46,17 @@ from pathlib import Path
 BACKSLASH = chr(92)
 
 
+class JsoncError(ValueError):
+    pass
+
+
 def strip_jsonc_comments(text):
-    """Return text without // and /* */ comments; string contents are kept."""
+    """Return text with // and /* */ comments replaced by whitespace.
+
+    String contents are kept. A comment becomes a space (newlines inside it
+    are kept), so it still separates tokens: "2/* */4" stays invalid instead
+    of becoming 24. An unterminated block comment raises JsoncError.
+    """
     out = []
     i = 0
     in_string = False
@@ -71,7 +80,11 @@ def strip_jsonc_comments(text):
             i = len(text) if end < 0 else end
         elif text.startswith("/*", i):
             end = text.find("*/", i + 2)
-            i = len(text) if end < 0 else end + 2
+            if end < 0:
+                line = text.count("\n", 0, i) + 1
+                raise JsoncError(f"unterminated block comment starting on line {line}")
+            out.append(" " + "\n" * text.count("\n", i, end))
+            i = end + 2
         else:
             out.append(char)
             i += 1
@@ -81,7 +94,7 @@ def strip_jsonc_comments(text):
 def load_object(path, label):
     try:
         data = json.loads(strip_jsonc_comments(path.read_text(encoding="utf-8")))
-    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+    except (OSError, UnicodeError, ValueError) as exc:
         print(f"Error: Invalid {label} {path}: {exc}", file=sys.stderr)
         raise SystemExit(1)
     if not isinstance(data, dict):

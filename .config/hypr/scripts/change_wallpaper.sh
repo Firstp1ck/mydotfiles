@@ -69,10 +69,11 @@ ensure_hyprland_env() {
   fi
 }
 
-hypr_dispatch_exec() {
-  # Start a process *inside* the active Hyprland session.
+start_hyprpaper_in_session() {
+  # Start hyprpaper *inside* the active Hyprland session.
   # This avoids launching wlroots clients without the right logind/seat context.
-  hyprctl dispatch exec "$1" >/dev/null 2>&1
+  # A Lua config accepts only Lua dispatch expressions.
+  hyprctl dispatch 'hl.dsp.exec_cmd("hyprpaper")' >/dev/null 2>&1
 }
 
 start_hyprpaper() {
@@ -81,7 +82,7 @@ start_hyprpaper() {
   fi
 
   echo "hyprpaper is not running; starting hyprpaper..." >&2
-  hypr_dispatch_exec "hyprpaper"
+  start_hyprpaper_in_session
   sleep 0.5
 
   if pgrep -x hyprpaper >/dev/null 2>&1; then
@@ -97,7 +98,7 @@ start_hyprpaper() {
 ensure_hyprpaper_ready() {
   local max_attempts=30
   local attempt=0
-  
+
   ensure_hyprland_env
 
   # If we can't talk to Hyprland at all, don't try to launch hyprpaper.
@@ -111,7 +112,7 @@ ensure_hyprpaper_ready() {
     echo "Error: failed to start hyprpaper" >&2
     return 1
   fi
-  
+
   # Test IPC with the actual wallpaper command. A no-arg hyprctl call can return
   # "not enough args" before it has contacted hyprpaper, so it is not a real IPC check.
   while [ $attempt -lt $max_attempts ]; do
@@ -137,6 +138,13 @@ ensure_hyprpaper_ready() {
   done
   return 1
 }
+
+# The randomizer is opt-in: sources_lua/change_wallpaper.lua ships an empty
+# directory, and sources_specific_lua/change_wallpaper.lua sets one.
+if [ -z "$WALLPAPER_DIR" ]; then
+  echo "Wallpaper randomizer is not configured; set dir in ~/.config/hypr/sources_specific_lua/change_wallpaper.lua" >&2
+  exit 0
+fi
 
 # Get a random wallpaper
 WALLPAPER=$(find "$WALLPAPER_DIR" -type f \( -iname "*.jpg" -o -iname "*.png" -o -iname "*.webp" -o -iname "*.jpeg" \) 2>/dev/null | shuf -n 1)
@@ -169,7 +177,7 @@ for monitor in "${MONITORS[@]}"; do
   retry_count=0
   max_retries=3
   success=false
-  
+
   while [ $retry_count -lt $max_retries ] && [ "$success" = false ]; do
     # New format requires spaces: monitor, path, fit_mode
     wallpaper_out="$(hyprctl hyprpaper wallpaper "$monitor, $WALLPAPER, cover" 2>&1 || true)"
@@ -184,7 +192,7 @@ for monitor in "${MONITORS[@]}"; do
       fi
     fi
   done
-  
+
   if [ "$success" = false ]; then
     echo "Error: Failed to set wallpaper on $monitor after $max_retries attempts" >&2
     [ -n "${wallpaper_out:-}" ] && echo "hyprpaper output: $wallpaper_out" >&2

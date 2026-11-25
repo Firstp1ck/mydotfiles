@@ -6,7 +6,7 @@ function pypr-reload
     end
 
     pkill -x pypr >/dev/null 2>&1
-    hyprctl dispatch exec pypr >/dev/null 2>&1
+    hyprctl dispatch 'hl.dsp.exec_cmd("pypr")' >/dev/null 2>&1
 
     if set -q DISPLAY; or set -q WAYLAND_DISPLAY
         if type -q notify-send

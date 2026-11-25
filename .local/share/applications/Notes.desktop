@@ -3,9 +3,10 @@ Type=Application
 Name=Notes
 GenericName=Quick notes
 Comment=Take or open quick notes
-# Exec does not expand $HOME; sh does. The doubled backslash is the Desktop
-# Entry escape for a literal $ inside a quoted argument.
-Exec=sh -c "\\$HOME/.config/hypr/scripts/notes.sh"
+# Exec does not expand $HOME; sh does. Inside a quoted Exec argument, \\$ and
+# \\" are the Desktop Entry escapes for a literal $ and ", so sh receives
+# "$HOME/..." and keeps a home path with spaces as one word.
+Exec=sh -c "\\"\\$HOME/.config/hypr/scripts/notes.sh\\""
 TryExec=kitty
 Icon=knotes
 Terminal=false

@@ -32,4 +32,3 @@ fi
 "$LMSTUDIO_CMD" &
 
 exit 0
-

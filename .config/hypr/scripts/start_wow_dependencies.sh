@@ -75,7 +75,7 @@ if [[ ! -f "$BATTLE_NET_EXE" ]]; then
 fi
 
 if command -v hyprctl >/dev/null 2>&1; then
-    hyprctl dispatch workspace 6 || log "WARN: Failed to switch to workspace 6."
+    hyprctl dispatch 'hl.dsp.focus({ workspace = 6 })' || log "WARN: Failed to switch to workspace 6."
 fi
 
 log "Starting Battle.net with $WINE_BIN"

@@ -37,6 +37,6 @@
       <object class="GtkMenuItem" id="set-to-10">
         <property name="label">Set to 10%</property>
       </object>
-    </child> 
+    </child>
   </object>
-</interface> 
+</interface>

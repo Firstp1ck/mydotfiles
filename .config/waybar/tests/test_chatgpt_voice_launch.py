@@ -407,6 +407,15 @@ while True:
 """
 
 
+class UiLanguageTests(unittest.TestCase):
+    def test_unset_or_blank_language_passes_no_lang_flag(self):
+        self.assertEqual(launch.ui_language_args({}), [])
+        self.assertEqual(launch.ui_language_args({launch.UI_LANGUAGE_ENV: "  "}), [])
+
+    def test_configured_language_becomes_lang_flag(self):
+        self.assertEqual(launch.ui_language_args({launch.UI_LANGUAGE_ENV: "xx-YY"}), ["--lang=xx-YY"])
+
+
 class SpawnChromiumTests(TempDirCase):
     def test_cdp_runs_over_fds_3_and_4(self):
         fake = self.root / "fake-chromium"
@@ -430,7 +439,7 @@ class SpawnChromiumTests(TempDirCase):
         self.assertIn(f"--class={launch.APP_CLASS}", args)
         self.assertIn(f"--user-data-dir={profile}", args)
         self.assertIn(f"--app={launch.CHATGPT_URL}", args)
-        self.assertIn(f"--lang={launch.UI_LANGUAGE}", args)
+        self.assertEqual([a for a in args if a.startswith("--lang=")], launch.ui_language_args())
         self.assertFalse(any("fake-ui" in a or "remote-debugging-port" in a for a in args))
         self.assertEqual(profile.stat().st_mode & 0o777, 0o700)
 

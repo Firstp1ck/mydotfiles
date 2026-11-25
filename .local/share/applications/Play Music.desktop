@@ -3,9 +3,10 @@ Type=Application
 Name=Play Music
 GenericName=Terminal music player
 Comment=Terminal music player
-# Exec does not expand $HOME; sh does. The doubled backslash is the Desktop
-# Entry escape for a literal $ inside a quoted argument.
-Exec=kitty -e sh -c "\\$HOME/.config/hypr/scripts/play_music.sh"
+# Exec does not expand $HOME; sh does. Inside a quoted Exec argument, \\$ and
+# \\" are the Desktop Entry escapes for a literal $ and ", so sh receives
+# "$HOME/..." and keeps a home path with spaces as one word.
+Exec=kitty -e sh -c "\\"\\$HOME/.config/hypr/scripts/play_music.sh\\""
 TryExec=kitty
 Icon=kmplayer
 Terminal=false

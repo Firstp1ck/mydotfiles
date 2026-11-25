@@ -237,10 +237,24 @@ class LMStudioStartupTests(unittest.TestCase):
         )
 
     def test_invalid_local_config_is_a_hard_error(self):
-        self.local_config.write_text('{"broken":\n')
+        # A block comment must still separate tokens, and an unclosed one must
+        # not swallow the rest of the file.
+        for text in ('{"broken":\n', '{"height": 2/* token boundary */4}\n', '{} /* opened but never closed\n'):
+            with self.subTest(text=text):
+                self.local_config.write_text(text)
+                result = self.run_script("waybar_launch.sh")
+                self.assertNotEqual(result.returncode, 0)
+                self.assertFalse(Path(self.env["WAYBAR_ARGS"]).exists())
+
+    def test_comment_like_text_in_local_strings_is_kept(self):
+        self.local_config.write_text(
+            '{\n  // line comment\n  "format": "a // b /* c */ d", /* block */ "height": 24\n}\n'
+        )
         result = self.run_script("waybar_launch.sh")
-        self.assertNotEqual(result.returncode, 0)
-        self.assertFalse(Path(self.env["WAYBAR_ARGS"]).exists())
+        self.assertEqual(result.returncode, 0, result.stderr)
+        generated = json.loads((self.cache / "config.generated.jsonc").read_text())
+        self.assertEqual(generated["format"], "a // b /* c */ d")
+        self.assertEqual(generated["height"], 24)
 
     def test_waybar_failure_is_logged_and_preserved_after_success(self):
         self.cli()

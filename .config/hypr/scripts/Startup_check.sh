@@ -1,4 +1,12 @@
 #!/usr/bin/env bash
+# Usage: Startup_check.sh [--check-wallpaper]
+# sources_lua/autostart.lua passes --check-wallpaper only when it started the
+# wallpaper randomizer, so an unconfigured randomizer is not a failure.
+
+check_wallpaper=false
+if [[ "${1:-}" == "--check-wallpaper" ]]; then
+    check_wallpaper=true
+fi
 
 sleep 5 # Wait for 5 seconds to allow processes to start
 
@@ -54,14 +62,6 @@ check_wallpaper_change() {
     return 0
 }
 
-check_numlock_setting() {
-    if [ ! -f "/tmp/numlock-set" ]; then
-        notify_failure "Autostart Warning" "Numlock setting was not applied!"
-        return 1
-    fi
-    return 0
-}
-
 check_xdg_desktop_portal() {
     local checker="$SCRIPT_DIR/check_xdg_desktop_portal.sh"
 
@@ -100,13 +100,10 @@ processes=(
 # Counter for failed processes
 failed=0
 
-# Add numlock check before other checks
-if ! check_numlock_setting; then
-    ((failed++))
-fi
+# Num Lock comes from input.numlock_by_default in sources_lua/input.lua, so
+# there is no startup step to check.
 
-# Check for wallpaper change
-if ! check_wallpaper_change; then
+if [[ "$check_wallpaper" == true ]] && ! check_wallpaper_change; then
     ((failed++))
 fi
 
@@ -131,4 +128,3 @@ fi
 
 # Clearing all temp files
 rm -f /tmp/wallpaper-change-ran
-rm -f /tmp/numlock-set

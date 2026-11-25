@@ -1,5 +1,9 @@
+local shell = require("sources_lua.shell")
 local vars = rawget(_G, "HYPR_VARS") or {}
-local hyprscripts = vars.hyprscripts or "~/.config/hypr/scripts"
+local config_home = os.getenv("XDG_CONFIG_HOME") or ((os.getenv("HOME") or "") .. "/.config")
+-- Quoted directory prefixes: "'/dir with space'/name.sh" stays one shell word.
+local hyprscripts = shell.quote(vars.hyprscripts or (config_home .. "/hypr/scripts"))
+local wayscripts = shell.quote(vars.wayscripts or (config_home .. "/waybar/scripts"))
 
 local mainMod = "SUPER"
 local mainMod1 = "CTRL"
@@ -24,16 +28,6 @@ end
 
 local function bind_exec(mods, key, cmd, opts)
     hl.bind(combo(mods, key), hl.dsp.exec_cmd(cmd), opts)
-end
-
-local function bind_dispatch(mods, key, dispatcher, args, opts)
-    local cmd = "hyprctl dispatch " .. dispatcher
-    if args ~= nil and args ~= "" then
-        cmd = cmd .. " " .. args
-    end
-    hl.bind(combo(mods, key), function()
-        hl.exec_cmd(cmd)
-    end, opts)
 end
 
 -- Open Programs
@@ -124,10 +118,10 @@ bind_exec(mainMod .. " + " .. mainMod1, "C", hyprscripts .. "/launch_steam_fix.s
 bind_exec(mainMod .. " + " .. mainMod2, "B", hyprscripts .. "/toggle_bluetooth.sh")
 
 -- System Interactions
-bind_exec(mainMod, "L", (vars.wayscripts or "~/.config/waybar/scripts") .. "/power_action.sh lock", { description = "Lock screen" })
-bind_exec(mainMod, "M", (vars.wayscripts or "~/.config/waybar/scripts") .. "/power_action.sh logout", { description = "Logout" })
-bind_exec(mainMod, "O", (vars.wayscripts or "~/.config/waybar/scripts") .. "/power_action.sh reboot", { description = "Reboot" })
-bind_exec(mainMod, "P", (vars.wayscripts or "~/.config/waybar/scripts") .. "/power_action.sh shutdown", { description = "Shutdown" })
+bind_exec(mainMod, "L", wayscripts .. "/power_action.sh lock", { description = "Lock screen" })
+bind_exec(mainMod, "M", wayscripts .. "/power_action.sh logout", { description = "Logout" })
+bind_exec(mainMod, "O", wayscripts .. "/power_action.sh reboot", { description = "Reboot" })
+bind_exec(mainMod, "P", wayscripts .. "/power_action.sh shutdown", { description = "Shutdown" })
 
 -- Focus Interactions
 hl.bind(mainMod .. " + left", hl.dsp.focus({ direction = "left" }))

@@ -85,8 +85,9 @@ CHATGPT_ORIGIN = "https://chatgpt.com"
 APP_CLASS = "chatgpt-voice"
 # Must match the window rule in .config/hypr/sources_lua/windows_and_workspaces.lua.
 SPECIAL_WORKSPACE = "chatgpt"
-# Only affects Chromium's own UI; chatgpt.com follows the account language setting.
-UI_LANGUAGE = "en-US"
+# CHATGPT_VOICE_UI_LANGUAGE (personal.env) sets Chromium's own UI language (a
+# locale code); unset keeps Chromium's default. chatgpt.com follows the account setting.
+UI_LANGUAGE_ENV = "CHATGPT_VOICE_UI_LANGUAGE"
 DEFAULT_CHROMIUM = "chromium"
 LOGIN_MARKER = "login.active"
 PROFILE_DIR = Path.home() / ".local/share/chatgpt-voice/chromium-profile"
@@ -534,6 +535,12 @@ def _make_inherited_fds_cloexec() -> None:
                     os.set_inheritable(fd, False)
 
 
+def ui_language_args(env: dict[str, str] | None = None) -> list[str]:
+    """Chromium --lang argument from CHATGPT_VOICE_UI_LANGUAGE, or none when unset."""
+    value = (os.environ if env is None else env).get(UI_LANGUAGE_ENV, "").strip()
+    return [f"--lang={value}"] if value else []
+
+
 def login_command(binary: str, profile: Path, extra: tuple[str, ...] = ()) -> list[str]:
     """Chromium argv for the one-time manual sign-in into the dedicated profile."""
     # Google sign-in rejects any browser under DevTools control ("this browser may
@@ -542,7 +549,7 @@ def login_command(binary: str, profile: Path, extra: tuple[str, ...] = ()) -> li
     return [
         binary,
         f"--user-data-dir={profile}",
-        f"--lang={UI_LANGUAGE}",
+        *ui_language_args(),
         "--no-first-run",
         "--no-default-browser-check",
         *extra,
@@ -704,7 +711,7 @@ def spawn_chromium(binary: str, profile: Path, debug: bool) -> tuple[subprocess.
         f"--user-data-dir={profile}",
         f"--app={CHATGPT_URL}",
         f"--class={APP_CLASS}",
-        f"--lang={UI_LANGUAGE}",
+        *ui_language_args(),
         "--remote-debugging-pipe",
         "--no-first-run",
         "--no-default-browser-check",

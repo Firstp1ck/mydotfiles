@@ -425,6 +425,9 @@ class KeybindsData:
             return expr[2:-2]
         if (expr.startswith('"') and expr.endswith('"')) or (expr.startswith("'") and expr.endswith("'")):
             return expr[1:-1]
+        # sources_lua/shell.lua quoting only matters to sh; show the plain path.
+        if expr.startswith("shell.quote(") and expr.endswith(")") and self._paren_delta(expr[len("shell.quote("):-1]) == 0:
+            return self._resolve_lua_expr(expr[len("shell.quote("):-1], symbols)
         if expr.startswith("combo(") and expr.endswith(")"):
             args = self._split_lua_args(expr[len("combo("):-1])
             if len(args) == 2:

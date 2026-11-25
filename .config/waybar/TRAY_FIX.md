@@ -30,5 +30,17 @@ after dependency changes. This needs Waybar's build dependencies, Meson,
 Ninja, curl, and patch. The launcher selects
 `~/.local/lib/waybar-tray-fix/bin/waybar` when available.
 
+### Workspace IPC compatibility
+
+`build_tray_fix.sh` pins Waybar 0.15.0, whose `hyprland/workspaces` module
+reads the integer workspace `id` from Hyprland IPC. Since Hyprland PR #16140
+(Hyprland 0.57.0), the JSON carries `id` only for numbered workspaces; named
+and special workspaces have only `address`, `type` and `name`. Waybar 0.15.0
+then reads their id as 0, so with the patched build named workspaces can show
+the wrong active state or window count. Numbered workspaces, which this setup
+uses, are unaffected. This follows from the upstream sources and was not
+tested on a live session; check named workspaces with both the patched and
+the distribution build before relying on them.
+
 To undo, remove that binary and restart Waybar. The launcher falls back to the
 distribution package. `WAYBAR_BIN=/usr/bin/waybar` also overrides the selection.

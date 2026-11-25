@@ -60,6 +60,11 @@ if [[ -z "$IFACE" ]]; then
     show_notification "VPN not configured. Set WAYBAR_VPN_IFACE in ~/.config/dotfiles/personal.env." "normal"
     exit 1
 fi
+# toggle_vpn.sh owns the interface-name rule; apply it before any prompt.
+if ! iface_error="$("$VPN_SCRIPT" check-iface "$IFACE" 2>&1)"; then
+    show_notification "${iface_error:-Invalid WireGuard interface name: $IFACE}. Fix WAYBAR_VPN_IFACE in ~/.config/dotfiles/personal.env." "normal"
+    exit 1
+fi
 
 # Status must never require authentication.
 if [[ "$ACTION" == "status" ]]; then

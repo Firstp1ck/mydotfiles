@@ -44,6 +44,14 @@ cp ~/.dotfiles/.config/dotfiles/personal.env.example ~/.config/dotfiles/personal
 mkdir -p ~/.config/hypr/sources_specific_lua   # optional Hyprland overrides
 ```
 
+4. Enable idle locking through hypridle's user unit:
+```bash
+systemctl --user enable --now hypridle.service
+```
+Without the enabled unit, `autostart.lua` starts one `hypridle` itself at
+login. Do not do both by hand: a second instance takes over the D-Bus idle
+inhibit service, and video playback in the browser no longer prevents locking.
+
 ## Prerequisites
 
 ### Base Requirements
@@ -72,9 +80,12 @@ sudo pacman -S base-devel git curl wget stow
 # Window Management & Desktop Environment
 sudo pacman -S hyprland hyprpaper hyprlock hypridle waybar wofi swaync jq
 sudo pacman -S fcitx5 satty   # keyboard toggle, screenshot editor
-# From the AUR or upstream: hyprshot, pyprland; optionally mpd and rmpc for
-# the shipped MPD client config. Optional Waybar modules list their own tools
-# in optional-modules.jsonc.example.
+sudo pacman -S lua            # wallpaper randomizer reads its Lua settings
+# From the AUR or upstream: hyprshot, pyprland, cliamp (music player in the
+# workspace 3 kitty session), waybar-module-pacman-updates (the Waybar update
+# indicator hides itself without it); optionally mpd and rmpc for the shipped
+# MPD client config. Optional Waybar modules list their own tools in
+# optional-modules.jsonc.example.
 sudo pacman -S qt5-wayland qt6-wayland xdg-desktop-portal-hyprland
 sudo pacman -S sddm plasma kde-applications xorg plasma-desktop plasma-wayland-session
 
@@ -155,7 +166,8 @@ is documented in `.config/dotfiles/personal.env.example`.
 
 The Hyprland setup uses the Lua configuration (Hyprland 0.55 or newer).
 `~/.config/hypr/hyprland.lua` loads the tracked defaults from
-`sources_lua/` and works without any local file.
+`sources_lua/` and works without any local file. `hyprland.lua.example` is
+Hyprland's stock example config, kept for reference; Stow does not deploy it.
 
 Machine-specific settings go into `~/.config/hypr/sources_specific_lua/`,
 which is not tracked or stowed. `hyprland.lua` loads each file there right
@@ -169,7 +181,7 @@ file is still reported by Hyprland. Templates live in the checkout:
 | `input.lua` | `input.lua.example` | Keyboard layout and variant (default `us`) |
 | `autostart.lua` | `autostart.lua.example` | Per-machine programs, such as the optional Waybar helpers |
 | `keybindings.lua` | `keybindings.lua.example` | Optional binds (replay buffer, OBS, dictation, workspace minimize) |
-| `change_wallpaper.lua` | `change_wallpaper.lua.example` | Wallpaper directory and output order |
+| `change_wallpaper.lua` | `change_wallpaper.lua.example` | Wallpaper directory (enables the randomizer) and output order |
 
 Copy a template under its local name and edit it:
 
@@ -191,7 +203,8 @@ Scripts started from Hyprland read personal values from `personal.env` (see
 | `DDC_BUSES` | Waybar brightness |
 | `WEATHER_FORECAST_URL`, `WEATHER_LOCATION`, `WEATHER_LOCATION_ID`, `WEATHER_IP_LOCATION` | Waybar weather module and its actions |
 | `WAYBAR_UPDATE_SCRIPT` | Waybar update menu |
-| `WAYBAR_VPN_IFACE`, `CHATGPT_WAKE_*`, `LMSTUDIO_*` | Optional Waybar modules |
+| `WAYBAR_VPN_IFACE` | Optional Waybar VPN module and the fish `vpn-replace` helper |
+| `CHATGPT_WAKE_*`, `CHATGPT_VOICE_UI_LANGUAGE`, `LMSTUDIO_*` | Optional Waybar modules |
 
 `HYPRLAND_PR_16140_IMPACT.md` describes the workspace identity change in
 newer Hyprland builds and what to test before upgrading.
@@ -247,13 +260,17 @@ hyprctl monitors
    outputs.
 
 ### Wallpaper Configuration
-1. `scripts/change_wallpaper.sh` reads its directory from `HYPR_WALLPAPER.dir`
-   (default `~/Pictures/Wallpapers`, set in `sources_lua/change_wallpaper.lua`).
-   `hyprlock.conf` blurs a screenshot by default and needs no image.
+1. The wallpaper randomizer (`scripts/change_wallpaper.sh`, Super+W) is off
+   until you set `HYPR_WALLPAPER.dir`: the tracked
+   `sources_lua/change_wallpaper.lua` leaves it empty, so login neither runs
+   the randomizer nor checks it. A static image can instead go into
+   `hyprpaper.conf`. `hyprlock.conf` blurs a screenshot by default and needs
+   no image.
 
-2. Ensure the wallpaper directory exists and contains images:
+2. To enable it, put images in a directory and point the local override at it:
 ```bash
 mkdir -p ~/Pictures/Wallpapers
+cp ~/.dotfiles/.config/hypr/sources_specific_lua/change_wallpaper.lua.example ~/.config/hypr/sources_specific_lua/change_wallpaper.lua
 ```
 
 ### Log Locations

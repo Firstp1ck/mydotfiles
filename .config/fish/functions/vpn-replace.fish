@@ -3,6 +3,18 @@ function vpn-replace --description "Delete and re-import a WireGuard connection"
     argparse -n vpn-replace 'c/connection=' 'f/file=' -- $argv
     or return
 
+    # The Waybar VPN toggle reads the same key, so both use one profile name.
+    set -l iface $_flag_connection
+    test -n "$iface"; or set iface $WAYBAR_VPN_IFACE
+    if test -z "$iface"
+        echo "WAYBAR_VPN_IFACE is not set; add it to ~/.config/dotfiles/personal.env" >&2
+        return 1
+    end
+    # The name becomes a root-owned /etc path; toggle_vpn.sh owns the rule.
+    $HOME/.config/waybar/scripts/toggle_vpn.sh check-iface "$iface"
+    or return 1
+    set -l target /etc/wireguard/$iface.conf
+
     # Find and move *-FREE-*.conf files (retry loop)
     while true
         set -l free_files (find ~/Downloads -maxdepth 1 -name "*-FREE-*.conf" -type f 2>/dev/null)
@@ -37,9 +49,8 @@ function vpn-replace --description "Delete and re-import a WireGuard connection"
                 set selected_file $free_files[$choice_num]
             end
 
-            # Move the selected file to /etc/wireguard/wg-proton.conf
-            echo "Moving $selected_file to /etc/wireguard/wg-proton.conf"
-            sudo mv "$selected_file" /etc/wireguard/wg-proton.conf
+            echo "Moving $selected_file to $target"
+            sudo mv "$selected_file" "$target"
             or begin
                 echo "Failed to move file. Aborting."
                 return 1
@@ -57,12 +68,10 @@ function vpn-replace --description "Delete and re-import a WireGuard connection"
         end
     end
 
-    # Set defaults
-    set -q _flag_connection; or set _flag_connection wg-proton
-    set -q _flag_file; or set _flag_file "/etc/wireguard/wg-proton.conf"
+    set -q _flag_file; or set _flag_file $target
 
     # Delete existing connection (suppress errors if it doesn't exist)
-    nmcli connection delete "$_flag_connection" 2>/dev/null
+    nmcli connection delete "$iface" 2>/dev/null
 
     # Import new connection
     sudo nmcli connection import type wireguard file "$_flag_file"
