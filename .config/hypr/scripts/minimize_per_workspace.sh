@@ -70,8 +70,11 @@ if [ -s "$STATE_FILE" ]; then
     echo "minimize_per_workspace: hyprctl clients failed; kept $STATE_FILE" >&2
     exit 1
   fi
-  STILL_HIDDEN=$(jq -r --arg hidden "$HIDDEN_WORKSPACE" \
-    '.[] | select(.workspace.name == $hidden or .workspace.address == $hidden) | .address | ltrimstr("0x")' <<<"$CLIENTS_JSON")
+  if ! STILL_HIDDEN=$(jq -r --arg hidden "$HIDDEN_WORKSPACE" \
+    '.[] | select(.workspace.name == $hidden or .workspace.address == $hidden) | .address | ltrimstr("0x")' <<<"$CLIENTS_JSON"); then
+    echo "minimize_per_workspace: could not parse hyprctl clients output; kept $STATE_FILE" >&2
+    exit 1
+  fi
   REMAINING=""
   for address in "${ADDRESS_ARRAY[@]}"; do
     if grep -qxF -- "${address#0x}" <<<"$STILL_HIDDEN"; then

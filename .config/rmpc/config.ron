@@ -2,7 +2,7 @@
 #![enable(unwrap_newtypes)]
 #![enable(unwrap_variant_newtypes)]
 (
-    address: "127.0.0.1:6600",
+    address: "$XDG_RUNTIME_DIR/mpd/socket",
     password: None,
     theme: None,
     cache_dir: None,

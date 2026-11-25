@@ -34,11 +34,16 @@ hl.on("hyprland.start", function()
     -- Persistent Clipboard
     hl.exec_cmd("wl-clip-persist --clipboard regular")
     hl.exec_cmd("wl-clipboard-history -t")
-    -- Idle locking: an enabled hypridle.service starts it (see README). A second
-    -- instance steals org.freedesktop.ScreenSaver, so the unit's instance would
-    -- miss browser D-Bus idle inhibits and lock during video; start one here
-    -- only when the unit is not enabled and nothing runs yet.
-    hl.exec_cmd("systemctl --user is-enabled --quiet hypridle.service || pgrep -x hypridle >/dev/null || exec hypridle")
+    -- Idle locking. A second hypridle steals org.freedesktop.ScreenSaver and then
+    -- misses browser idle inhibits, so exactly one instance must run. An enabled
+    -- unit may not be active yet (graphical-session.target or WAYLAND_DISPLAY
+    -- missing in the user manager), so hand it the session environment and start
+    -- it explicitly; `start` is a no-op when it already runs. Without the unit,
+    -- only a hypridle owned by this user counts as running.
+    hl.exec_cmd("if systemctl --user is-enabled --quiet hypridle.service; then "
+        .. "systemctl --user import-environment WAYLAND_DISPLAY XDG_CURRENT_DESKTOP HYPRLAND_INSTANCE_SIGNATURE; "
+        .. "systemctl --user start hypridle.service; "
+        .. "elif ! pgrep -u \"$(id -u)\" -x hypridle >/dev/null; then exec hypridle; fi")
     hl.exec_cmd("systemctl --user start app-org.kde.xwaylandvideobridge@autostart.service")
     -- Mouse with additional buttons: set vars.mouse locally
     -- (name from `libinput list-devices`) to autoload its input-remapper preset.

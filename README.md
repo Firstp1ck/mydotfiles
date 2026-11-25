@@ -49,8 +49,10 @@ mkdir -p ~/.config/hypr/sources_specific_lua   # optional Hyprland overrides
 ```bash
 systemctl --user enable --now hypridle.service
 ```
-Without the enabled unit, `autostart.lua` starts one `hypridle` itself at
-login. Do not do both by hand: a second instance takes over the D-Bus idle
+At login `autostart.lua` passes the session environment to the user manager
+and starts the enabled unit (a no-op when it already runs). Without the
+enabled unit it starts one `hypridle` itself, unless one already runs for your
+user. Do not start another by hand: a second instance takes over the D-Bus idle
 inhibit service, and video playback in the browser no longer prevents locking.
 
 ## Prerequisites
