@@ -11,12 +11,15 @@ My personal dotfiles for a Hyprland-based Linux desktop environment, featuring a
   - [Dependencies](#dependencies)
   - [Stow Installation](#stow-installation)
 - [Configuration](#configuration)
+  - [Personal Values](#personal-values)
+  - [Hyprland Sources](#hyprland-sources)
   - [Monitor Setup](#monitor-setup)
   - [Wallpaper Configuration](#wallpaper-configuration)
   - [Hyprland Configuration](#hyprland-configuration)
   - [Log Locations](#log-locations)
 - [Updates](#updates)
 - [Contributing](#contributing)
+  - [Leak Check](#leak-check)
 - [License](#license)
 
 ## Quick Start
@@ -26,12 +29,18 @@ My personal dotfiles for a Hyprland-based Linux desktop environment, featuring a
 git clone https://github.com/Firstp1ck/mydotfiles.git ~/.dotfiles
 ```
 
-2. Use GNU Stow to create symlinks:
+2. Preview, then create the symlinks with GNU Stow:
 ```bash
 cd ~/.dotfiles
-stow .
-# If Conflicts are present:
-./.local/scripts/Start_stow_solve.sh
+stow --no-folding -n -v .   # dry run: lists links and conflicts
+stow --no-folding .
+```
+
+3. Create your local, untracked settings (see [Configuration](#configuration)):
+```bash
+mkdir -p ~/.config/dotfiles
+cp ~/.dotfiles/.config/dotfiles/personal.env.example ~/.config/dotfiles/personal.env
+cp -r ~/.config/hypr/sources_example ~/.config/hypr/sources
 ```
 
 ## Prerequisites
@@ -76,12 +85,66 @@ sudo pacman -S grub findmnt
 ```
 
 ### Stow Installation
- 
+
+Always pass `--no-folding`. Without it Stow links whole directories such as
+`~/.config` into the checkout, and applications then write their runtime
+files (login tokens, history, window state) straight into the repository.
+With `--no-folding` only files are linked and every directory stays real.
+
 ```bash
-./.local/scripts/Start_stow_solve.sh # Backup existing configs and uses stow
+cd ~/.dotfiles
+stow --no-folding -n -v .   # dry run
+stow --no-folding .
 ```
 
+`.stow-local-ignore` keeps repository tooling, templates (`*.example`), local
+settings and runtime state out of your home directory. It repeats Stow's
+built-in defaults (`.git`, `README*`, `LICENSE*`, ...) because a local list
+replaces them.
+
+If an earlier `stow .` created directory links, remove them first so the
+next run can create real directories:
+
+```bash
+cd ~/.dotfiles
+stow -D .                   # remove the old (folded) links
+stow --no-folding .
+```
+
+Stow does not remove links to files that were later deleted from the
+repository or added to `.stow-local-ignore`. List broken links and delete the
+ones that point into the checkout:
+
+```bash
+find ~ -maxdepth 4 -xtype l -ls 2>/dev/null
+```
+
+If existing files conflict, `./.local/scripts/Start_stow_solve.sh` backs
+them up and retries.
+
 ## Configuration
+
+### Personal Values
+
+Machine-specific and personal values (mirror country, notes and replay
+directories, DDC buses, weather location, Ollama paths and similar) live in
+`~/.config/dotfiles/personal.env`, which is never tracked or stowed. Each key
+is documented in `.config/dotfiles/personal.env.example`.
+
+- Bash loads it from `.bashrc`, fish from `conf.d/00-personal.fish`.
+- Scripts started by Hyprland or Waybar load it through
+  `~/.local/scripts/lib/personal_env.sh`.
+- Empty keys stay unset, so tools use their defaults. A script that needs a
+  key stops with `<KEY> is not set; add it to ~/.config/dotfiles/personal.env`.
+- Optionally expose the values to the systemd user session (and a Hyprland
+  started through it):
+  ```bash
+  mkdir -p ~/.config/environment.d
+  ln -s ../dotfiles/personal.env ~/.config/environment.d/50-personal.conf
+  ```
+  `environment.d` does not run shell code, so keep plain `KEY=VALUE` lines.
+
+### Hyprland Sources
 
 Hyprland reads its settings from `~/.config/hypr/sources/`. That directory is
 machine-specific and not tracked; the repository ships defaults in
@@ -130,8 +193,11 @@ To update the dotfiles:
 ```bash
 cd ~/.dotfiles
 git pull
-stow -R .  # Restow to update symlinks
+stow --no-folding -R .  # Restow to update symlinks
 ```
+
+New keys appear in `.config/dotfiles/personal.env.example` and
+`.config/hypr/sources_example/`; copy what you need into your local files.
 
 ## Contributing
 
@@ -142,6 +208,23 @@ Contributions are welcome! Please feel free to submit a Pull Request.
 3. Commit your changes
 4. Push to the branch
 5. Open a Pull Request
+
+### Leak Check
+
+This is a public repository; personal values belong in the untracked files
+above. A pre-commit hook scans staged changes for home and mount paths,
+private IP addresses, email and MAC addresses, tokens, and your user and host
+names:
+
+```bash
+git config core.hooksPath .githooks
+./.local/scripts/leak-check.sh --all   # scan the whole tree
+```
+
+List further identifiers (account handles, real name, host or network names)
+as extended regexes in `~/.config/dotfiles/leak-patterns`; the format is shown
+in `.config/dotfiles/leak-patterns.example`. That file stays local, so the
+patterns themselves are never published.
 
 ## License
 

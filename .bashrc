@@ -5,6 +5,13 @@
 
 set -o vi
 
+# Personal, machine-specific values from ~/.config/dotfiles/personal.env
+# (template: .config/dotfiles/personal.env.example in the dotfiles repository).
+if [ -r "$HOME/.local/scripts/lib/personal_env.sh" ]; then
+    . "$HOME/.local/scripts/lib/personal_env.sh"
+    load_personal_env
+fi
+
 eval "$(zoxide init bash)"
 
 # Git prompt setup - Arch-specific path

@@ -36,7 +36,7 @@
 # is one).  If the song finishes the next song will be played automatically
 # until the last song of the album is played and finishes.
 #
-# Author: Dave Eddy <dave@daveeddy.com>
+# Author: Dave Eddy <dave@daveeddy.com> (leak-check: allow upstream attribution)
 # Date: May 13, 2024
 # License: MIT
 

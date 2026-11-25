@@ -1,3 +1,66 @@
 *.log
 .DS_Store
 .aider*
+
+# Personal values and local leak-check patterns; templates are *.example
+.config/dotfiles/personal.env
+.config/dotfiles/leak-patterns
+
+# Machine-specific Hyprland settings; copy them from sources_example/
+.config/hypr/sources/
+
+# Runtime state that applications write next to their config
+.config/fish/fish_variables
+.local/share/fish/
+.config/discord/
+.config/waybar/keybinds_favorites.json
+.config/input-remapper-2/config.json
+.config/input-remapper-2/xmodmap.json
+.local/share/calcurse/
+.config/gh/hosts.yml
+.cache/
+.stow_abs_symlinks_tmp/
+*.bak
+*.bak-*
+*.orig
+
+# Credentials and keys
+.env
+.env.*
+!.env.example
+.git-credentials
+auth.json
+.credentials.json
+credentials.json
+mcp-auth.json
+mcp.json
+mcp_config.json
+*.pem
+*.key
+.ssh/
+.gnupg/
+.config/neomutt/
+.config/ngrok/
+.openhue/
+
+# Live agent homes and personal agent records
+/.claude/
+/.codex/
+/.cursor/
+/.gemini/
+/.antigravity/
+/.pi/
+/.t3/
+/.config/.cursor/
+/.config/Antigravity/
+/.config/agent-harmony/
+/.config/opencode/
+/.local/state/agent-harmony/
+/handoffs/
+USER.md
+MEMORY.md
+LEARNINGS
+learnings.env
+**/memory/
+**/sessions/
+*.jsonl

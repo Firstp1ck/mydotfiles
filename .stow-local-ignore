@@ -1,0 +1,66 @@
+# A package-local ignore list replaces Stow's built-in list, so the GNU Stow
+# 2.4.1 defaults are repeated first. Install with `stow --no-folding`: a
+# folded directory link would expose ignored files below it to applications.
+
+RCS
+.+,v
+CVS
+\.\#.+
+\.cvsignore
+\.svn
+_darcs
+\.hg
+\.git
+\.gitignore
+\.gitmodules
+.+~
+\#.*\#
+^/README.*
+^/LICENSE.*
+^/COPYING
+
+# Repository tooling, not configuration
+^/\.githooks
+^/handoffs
+^/\.stow_abs_symlinks_tmp
+
+# Templates stay in the repository so editing the live copy never edits a
+# tracked file; local values are never deployed from the checkout.
+^/\.config/dotfiles/.+\.example
+^/\.config/dotfiles/personal\.env
+^/\.config/dotfiles/leak-patterns
+^/\.config/hypr/sources
+
+# Runtime state
+.*\.log
+.*\.bak
+.*\.bak-.*
+.*\.orig
+^/\.config/fish/fish_variables
+^/\.local/share/fish
+^/\.config/discord
+^/\.config/waybar/keybinds_favorites\.json
+^/\.config/input-remapper-2/(config|xmodmap)\.json
+^/\.local/share/calcurse
+^/\.config/gh/hosts\.yml
+^/\.cache
+
+# Credentials and keys
+\.env(\..*)?
+\.git-credentials
+\.?credentials\.json
+(auth|mcp-auth|mcp|mcp_config)\.json
+.*\.(key|pem|jsonl)
+^/\.ssh
+^/\.gnupg
+^/\.config/(neomutt|ngrok)
+^/\.openhue
+
+# Live agent homes and personal agent records
+^/\.(claude|codex|cursor|gemini|antigravity|pi|t3)
+^/\.config/(\.cursor|Antigravity|agent-harmony|opencode)
+^/\.local/state/agent-harmony
+USER\.md
+MEMORY\.md
+LEARNINGS
+learnings\.env

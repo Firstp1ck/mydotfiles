@@ -5,7 +5,9 @@
 
 PERSONAL_ENV_FILE="${PERSONAL_ENV_FILE:-$HOME/.config/dotfiles/personal.env}"
 
-# load_personal_env: export every KEY=VALUE from PERSONAL_ENV_FILE.
+# load_personal_env: export every non-empty KEY=VALUE from PERSONAL_ENV_FILE.
+# Empty values stay unset so tools fall back to their own defaults instead of
+# receiving an empty string.
 # Returns 0 when the file is missing (all keys are then treated as empty).
 load_personal_env() {
     [ -r "$PERSONAL_ENV_FILE" ] || return 0
@@ -21,6 +23,7 @@ load_personal_env() {
         if [[ "$value" =~ ^\"(.*)\"$ || "$value" =~ ^\'(.*)\'$ ]]; then
             value="${BASH_REMATCH[1]}"
         fi
+        [ -n "$value" ] || continue
         export "$key=$value"
     done < "$PERSONAL_ENV_FILE"
 }

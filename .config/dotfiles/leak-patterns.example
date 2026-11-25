@@ -1,0 +1,9 @@
+# Extra patterns for .local/scripts/leak-check.sh, one extended regex per line.
+# Copy to ~/.config/dotfiles/leak-patterns (untracked) and list identifiers
+# that must never be committed: account handles, real name, host names,
+# home network names, mount points, employer names.
+#
+# Matching is case-insensitive. Examples:
+# your-handle
+# Your Real Name
+# your-nas-hostname
