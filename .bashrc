@@ -12,7 +12,7 @@ if [ -r "$HOME/.local/scripts/lib/personal_env.sh" ]; then
     load_personal_env
 fi
 
-eval "$(zoxide init bash)"
+command -v zoxide >/dev/null && eval "$(zoxide init bash)"
 
 # Git prompt setup - Arch-specific path
 if [ -f /usr/share/git/completion/git-prompt.sh ]; then
@@ -81,8 +81,8 @@ alias ..='cd ..'
 # alias rm='rm -i'
 # alias mv='mv -i'
 # alias cp='cp -i'
-alias cd='z'
-alias ls='lsd -lah --group-directories-first --color=auto'
+# alias cd='z'
+# alias ls='eza -lah --group-directories-first --color-scale-mode fixed --git'
 alias top='btop'
 alias cat='bat'
 alias vi="nvim"
@@ -131,14 +131,9 @@ alias sysen='systemctl enable'
 alias sysdis='systemctl disable'
 
 # Custom Scripts
-alias server='Start_ssh_server.sh'
-alias update='Start_System_setup.sh --function update_arch'
-alias update-o='Start_System_setup.sh --function update_specific_package'
-alias backup='Start_System_setup.sh --function system_backup'
-alias setup='Start_System_setup.sh'
 alias stows='Start_stow_solve.sh'
-alias note='Start_notes.sh'
-alias notes='Start_notes.sh'
+alias note="$HOME/.config/hypr/scripts/notes.sh"
+alias notes="$HOME/.config/hypr/scripts/notes.sh"
 
 bind '"\e[A": history-search-backward'
 bind '"\e[B": history-search-forward'
@@ -148,11 +143,12 @@ set completion-ignore-case on
 set show-all-if-ambiguous on
 set completion-map-case on
 
-export SCRIPTS_DIR="$HOME/Dokumente/GitHub/Linux-Setup/Scripts"
-export PATH="$PATH:$SCRIPTS_DIR:$HOME/go/bin"
+export PATH="$HOME/.local/bin:$PATH:$HOME/.local/scripts:$HOME/go/bin"
 
-if [ -d "$SCRIPTS_DIR" ]; then
-    find "$SCRIPTS_DIR" -type f -name "*.sh" -exec chmod +x {} \;
+# Optional checkout of separate setup scripts (LINUX_SETUP_SCRIPTS in personal.env)
+if [ -n "${LINUX_SETUP_SCRIPTS:-}" ] && [ -d "$LINUX_SETUP_SCRIPTS" ]; then
+    export PATH="$PATH:$LINUX_SETUP_SCRIPTS"
+    find "$LINUX_SETUP_SCRIPTS" -type f -name "*.sh" -exec chmod +x {} \;
 fi
 
 export HISTCONTROL=ignoreboth
@@ -219,4 +215,9 @@ export XDG_CURRENT_DESKTOP=Hyprland
 
 [ -f ~/.fzf.bash ] && source ~/.fzf.bash
 
-eval "$(zoxide init bash)"
+command -v starship >/dev/null && eval "$(starship init bash)"
+
+# LM Studio CLI (lms), when installed
+if [ -d "$HOME/.lmstudio/bin" ]; then
+    export PATH="$PATH:$HOME/.lmstudio/bin"
+fi

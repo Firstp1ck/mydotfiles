@@ -21,5 +21,17 @@ set -x fish_history default
 # Vim Mode
 fish_vi_key_bindings
 
+# Source Starship Prompt
+if type -q starship
+    starship init fish | source
+end
+
 # Initialize zoxide
-zoxide init fish | source
+if type -q zoxide
+    zoxide init fish | source
+end
+
+# LM Studio CLI (lms), when installed
+if test -d $HOME/.lmstudio/bin
+    fish_add_path --global --append $HOME/.lmstudio/bin
+end

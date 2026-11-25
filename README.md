@@ -13,6 +13,7 @@ My personal dotfiles for a Hyprland-based Linux desktop environment, featuring a
 - [Configuration](#configuration)
   - [Personal Values](#personal-values)
   - [Hyprland Sources](#hyprland-sources)
+  - [Tools With Their Own Login](#tools-with-their-own-login)
   - [Monitor Setup](#monitor-setup)
   - [Wallpaper Configuration](#wallpaper-configuration)
   - [Hyprland Configuration](#hyprland-configuration)
@@ -74,8 +75,9 @@ sudo pacman -S qt5-wayland qt6-wayland xdg-desktop-portal-hyprland
 sudo pacman -S sddm plasma kde-applications xorg plasma-desktop plasma-wayland-session
 
 # Development Tools
-sudo pacman -S kitty fish neovim github-cli
-sudo pacman -S btop bat lsd zellij fd fzf
+sudo pacman -S kitty fish neovim github-cli   # the Neovim config needs 0.11 or newer
+sudo pacman -S btop bat lsd eza zoxide zellij fd fzf
+sudo pacman -S starship   # optional prompt; shells skip it when missing
 
 # System Management
 sudo pacman -S dolphin
@@ -119,8 +121,9 @@ ones that point into the checkout:
 find ~ -maxdepth 4 -xtype l -ls 2>/dev/null
 ```
 
-If existing files conflict, `./.local/scripts/Start_stow_solve.sh` backs
-them up and retries.
+If existing files conflict, `./.local/scripts/Start_stow_solve.sh` reports
+them; it only simulates by default. `./.local/scripts/Start_stow_solve.sh --apply`
+backs the conflicting files up and stows with `--no-folding`.
 
 ## Configuration
 
@@ -153,6 +156,20 @@ Hyprland start:
 
 ```bash
 cp -r ~/.config/hypr/sources_example ~/.config/hypr/sources
+```
+
+### Tools With Their Own Login
+
+gh, glab, yt-tui and LM Studio write tokens and state next to their
+settings, so only templates are tracked and Stow skips them. Copy a template
+before the first login and edit the copy:
+
+```bash
+mkdir -p ~/.config/gh ~/.config/glab-cli ~/.config/yt-tui ~/.lmstudio
+cp ~/.dotfiles/.config/gh/config.yml.example ~/.config/gh/config.yml
+cp ~/.dotfiles/.config/glab-cli/config.yml.example ~/.config/glab-cli/config.yml
+cp ~/.dotfiles/.config/yt-tui/config.jsonc.example ~/.config/yt-tui/config.jsonc
+cp ~/.dotfiles/.lmstudio/settings.json.example ~/.lmstudio/settings.json
 ```
 
 ### Monitor Setup

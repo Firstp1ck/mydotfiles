@@ -1,0 +1,418 @@
+#!/usr/bin/python3
+"""Keep bounded, local evidence around desktop stalls without changing workloads."""
+
+import argparse
+from collections import deque
+from datetime import datetime, timezone
+import gzip
+import json
+import logging
+from logging.handlers import RotatingFileHandler
+import os
+from pathlib import Path
+import selectors
+import signal
+import subprocess
+import sys
+import threading
+import time
+
+
+STATE = Path.home() / ".local/state/freeze-watch"
+RUNTIME = Path(os.environ.get("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}")) / "freeze-watch"
+CGROUP = Path(f"/sys/fs/cgroup/user.slice/user-{os.getuid()}.slice/user@{os.getuid()}.service")
+HZ = os.sysconf("SC_CLK_TCK")
+PAGE_SIZE = os.sysconf("SC_PAGE_SIZE")
+TOTAL_LIMIT = 64 * 1024**2
+
+
+def read(path):
+    try:
+        return Path(path).read_text().strip()
+    except OSError:
+        return None
+
+
+def counters(value):
+    result = {}
+    for line in (value or "").splitlines():
+        parts = line.replace(":", "", 1).split()
+        if len(parts) >= 2:
+            try:
+                result[parts[0]] = int(parts[1])
+            except ValueError:
+                continue
+    return result
+
+
+def psi(value):
+    return {
+        fields[0]: {key: float(number) for item in fields[1:] for key, number in [item.split("=")]}
+        for line in (value or "").splitlines() if (fields := line.split())
+    }
+
+
+def delta(current, previous):
+    return current - previous if current >= previous else 0
+
+
+def parse_stat(value):
+    pid, _, rest = value.partition(" (")
+    name, _, tail = rest.rpartition(") ")
+    fields = tail.split()
+    return {
+        "pid": int(pid), "name": name, "state": fields[0], "ppid": int(fields[1]),
+        "start_ticks": int(fields[19]), "cpu_ticks": int(fields[11]) + int(fields[12]),
+        "major_faults": int(fields[9]), "rss_bytes": int(fields[21]) * PAGE_SIZE,
+    }
+
+
+def process_rates(row, previous, elapsed):
+    if not previous or row["start_ticks"] != previous["start_ticks"]:
+        return {"cpu_percent": None, "read_Bps": None, "write_Bps": None}
+    return {
+        "cpu_percent": round(delta(row["cpu_ticks"], previous["cpu_ticks"]) / HZ / elapsed * 100, 2),
+        **{f"{kind}_Bps": round(delta(row[kind + "_bytes"], previous[kind + "_bytes"]) / elapsed)
+           for kind in ("read", "write")},
+    }
+
+
+def processes(previous, elapsed):
+    current = {}
+    for path in Path("/proc").iterdir():
+        if not path.name.isdigit():
+            continue
+        try:
+            row = parse_stat((path / "stat").read_text())
+            if path.stat().st_uid != os.getuid() and row["state"] != "D":
+                continue
+            io = counters(read(path / "io"))
+            row.update({kind + "_bytes": io.get(kind + "_bytes", 0) for kind in ("read", "write")})
+            row.update(process_rates(row, previous.get(row["pid"]), elapsed))
+            row["wchan"] = read(path / "wchan")
+            row["cgroup"] = read(path / "cgroup")
+            current[row["pid"]] = row
+        except (OSError, ValueError, IndexError):
+            continue
+    rows = list(current.values())
+    return current, {
+        "top_io": sorted(rows, key=lambda p: (p["read_Bps"] or 0) + (p["write_Bps"] or 0), reverse=True)[:8],
+        "top_cpu": sorted(rows, key=lambda p: p["cpu_percent"] or 0, reverse=True)[:8],
+        "top_rss": sorted(rows, key=lambda p: p["rss_bytes"], reverse=True)[:8],
+        "blocked": [row for row in rows if row["state"] == "D"][:16],
+        "hyprland": [row for row in rows if row["name"] == "Hyprland"],
+        "observed_processes": len(rows),
+    }
+
+
+def groups():
+    result = {}
+    for name in ("t3build.slice", "app.slice/app-t3code.slice",
+                 "app.slice/app-t3code.slice/app-t3code-agents.slice", "app.slice/freeze-watch.service"):
+        root = CGROUP / name
+        if not root.exists():
+            continue
+        result[name] = {
+            key: read(root / key) for key in
+            ("memory.current", "memory.high", "memory.max", "memory.events", "memory.swap.current",
+             "memory.zswap.current", "memory.pressure", "cpu.stat", "cpu.pressure", "io.stat", "io.pressure")
+        }
+    return result
+
+
+class Probes(threading.Thread):
+    def __init__(self, stop):
+        super().__init__(daemon=True)
+        self.stop = stop
+        self.state = {}
+        self.lock = threading.Lock()
+
+    def update(self, **values):
+        with self.lock:
+            self.state.update(values)
+
+    def snapshot(self):
+        with self.lock:
+            return dict(self.state)
+
+    def run(self):
+        while not self.stop.is_set():
+            self.update(cycle_started=time.monotonic(), stage="hyprland")
+            sockets = list((RUNTIME.parent / "hypr").glob("*/.socket.sock"))
+            if sockets:
+                try:
+                    instance = max(sockets, key=lambda p: p.stat().st_mtime).parent.name
+                    start = time.monotonic()
+                    result = subprocess.run(
+                        ["hyprctl", "-i", instance, "version"], stdout=subprocess.DEVNULL,
+                        stderr=subprocess.DEVNULL, timeout=0.75, check=False,
+                    )
+                    heartbeat = {"ok": result.returncode == 0, "timeout": False,
+                                 "latency_ms": round((time.monotonic() - start) * 1000, 2)}
+                except subprocess.TimeoutExpired:
+                    heartbeat = {"ok": False, "timeout": True, "latency_ms": 750}
+                except OSError as error:
+                    heartbeat = {"ok": False, "timeout": False, "error": str(error)}
+            else:
+                heartbeat = {"ok": False, "timeout": False, "error": "no Hyprland socket"}
+            heartbeat["checked_mono"] = time.monotonic()
+            self.update(hyprland=heartbeat, stage="gpu")
+            gpu = {}
+            # A driver sysfs read can block. Keep it off the sampling thread and never spawn replacements.
+            for card in Path("/sys/class/drm").glob("card[0-9]*"):
+                if not card.name[4:].isdigit():
+                    continue
+                device = card / "device"
+                gpu[card.name] = {
+                    key: read(device / key) for key in
+                    ("gpu_busy_percent", "mem_info_vram_used", "mem_info_vram_total", "mem_info_gtt_used")
+                }
+                gpu[card.name]["temperatures_mC"] = {
+                    path.name + ":" + path.parent.name: read(path)
+                    for path in device.glob("hwmon/hwmon*/temp*_input")
+                }
+            self.update(gpu=gpu, stage="idle", completed_mono=time.monotonic())
+            self.stop.wait(5)
+
+
+def command_text(args, limit=128 * 1024):
+    process = subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    output = bytearray()
+    deadline = time.monotonic() + 4
+    with selectors.DefaultSelector() as selector:
+        selector.register(process.stdout, selectors.EVENT_READ)
+        while len(output) < limit and time.monotonic() < deadline:
+            if not selector.select(min(0.2, max(0, deadline - time.monotonic()))):
+                continue
+            block = os.read(process.stdout.fileno(), min(16384, limit - len(output)))
+            if not block:
+                break
+            output.extend(block)
+    if process.poll() is None:
+        process.kill()
+    # An uninterruptible kernel wait can outlast SIGKILL. Only this one context worker may wait on it.
+    process.wait()
+    process.stdout.close()
+    return {"text": output.decode(errors="replace"), "returncode": process.returncode,
+            "truncated": len(output) >= limit, "deadline_reached": time.monotonic() >= deadline}
+
+
+def context_snapshot():
+    result = {"kernel": os.uname().release, "boot_id": read("/proc/sys/kernel/random/boot_id"),
+              "hyprland_threads": []}
+    for path in Path("/proc").iterdir():
+        if not path.name.isdigit() or read(path / "comm") != "Hyprland":
+            continue
+        try:
+            for task in list((path / "task").iterdir())[:96]:
+                result["hyprland_threads"].append({"pid": int(path.name), "tid": int(task.name),
+                    "stat": read(task / "stat"), "schedstat": read(task / "schedstat"),
+                    "wchan": read(task / "wchan")})
+        except OSError:
+            continue
+    for label, args in (
+        ("kernel_journal", ["journalctl", "-k", "--since=-5min", "-n", "120", "--no-pager", "-o", "short-iso"]),
+        ("desktop_journal", ["journalctl", "--user", "--since=-5min", "-n", "100", "--no-pager",
+                             "-o", "short-iso", "--grep=event loop stalled|underrun|xrun|GPU|amdgpu|oom-kill|Out of memory"]),
+    ):
+        try:
+            result[label] = command_text(args)
+        except OSError as error:
+            result[label] = {"error": str(error)}
+    return result
+
+
+def atomic_json(path, value):
+    temp = path.with_suffix(".tmp")
+    temp.write_text(json.dumps(value, separators=(",", ":")))
+    temp.replace(path)
+
+
+def prune(state):
+    captures = sorted(state.glob("incident-*.json.gz"), key=lambda p: p.name)
+    size = sum(p.stat().st_size for p in state.iterdir() if p.is_file())
+    while captures and (len(captures) > 10 or size > TOTAL_LIMIT):
+        oldest = captures.pop(0)
+        size -= oldest.stat().st_size
+        oldest.unlink()
+
+
+class Triggers:
+    def __init__(self):
+        self.previous = None
+        self.streak = 0
+        self.last_auto = -float("inf")
+
+    def evaluate(self, sample):
+        reasons = []
+        previous, self.previous = self.previous, sample
+        if previous is None:
+            return reasons
+        elapsed = sample["mono"] - previous["mono"]
+        full = lambda row, kind: row["psi"][kind].get("full", {}).get("total", 0)
+        io = delta(full(sample, "io"), full(previous, "io")) / elapsed / 10000
+        memory = delta(full(sample, "memory"), full(previous, "memory")) / elapsed / 10000
+        pressure = io >= 30 or memory >= 10 or sample["memory_kib"].get("MemAvailable", 2**60) < 4 * 1024**2
+        self.streak = self.streak + 1 if pressure else 0
+        if self.streak >= 3:
+            reasons.append("resource-pressure")
+        if elapsed > 2.5:
+            reasons.append("recorder-gap")
+        probe = sample.get("probes", {})
+        if probe.get("hyprland", {}).get("timeout"):
+            reasons.append("hyprland-ipc-timeout")
+        if probe.get("stage") not in (None, "idle") and sample["mono"] - probe["cycle_started"] > 10:
+            reasons.append("probe-worker-stalled:" + probe["stage"])
+        for name, values in sample["groups"].items():
+            old = previous["groups"].get(name)
+            if old and counters(values.get("memory.events")).get("oom_kill", 0) > counters(old.get("memory.events")).get("oom_kill", 0):
+                reasons.append("new-oom-kill:" + name)
+        if reasons and sample["mono"] - self.last_auto >= 300:
+            self.last_auto = sample["mono"]
+            return reasons
+        return []
+
+
+class Recorder:
+    def __init__(self, state, runtime):
+        self.state, self.runtime = state, runtime
+        for directory in (state, runtime):
+            directory.mkdir(parents=True, exist_ok=True, mode=0o700)
+        self.stop = threading.Event()
+        self.probes = Probes(self.stop)
+        self.ring = deque(maxlen=120)
+        self.triggers = Triggers()
+        self.pending = None
+        self.context_thread = None
+        existing = sorted(state.glob("incident-*.json.gz"))
+        self.last_capture = str(existing[-1]) if existing else None
+        self.previous_processes = {}
+        self.last_process_time = time.monotonic()
+        self.process_data = {}
+        self.last_sample = None
+        self.log = logging.Logger("freeze-watch")
+        self.log.setLevel(logging.INFO)
+        self.handler = RotatingFileHandler(state / "samples.jsonl", maxBytes=4 * 1024**2,
+                                           backupCount=5, delay=True)
+        self.log.addHandler(self.handler)
+        prune(state)
+
+    def sample(self):
+        now = time.monotonic()
+        stat = (read("/proc/stat") or "").splitlines()
+        vm = counters(read("/proc/vmstat"))
+        sample = {
+            "utc": datetime.now(timezone.utc).isoformat(), "mono": now,
+            "boot_s": time.clock_gettime(time.CLOCK_BOOTTIME),
+            "memory_kib": {k: v for k, v in counters(read("/proc/meminfo")).items() if k in
+                ("MemTotal", "MemAvailable", "SwapTotal", "SwapFree", "SwapCached", "Cached", "Dirty", "Writeback", "Shmem", "Zswap", "Zswapped")},
+            "cpu_ticks": list(map(int, stat[0].split()[1:])),
+            "runqueue": {line.split()[0]: int(line.split()[1]) for line in stat if line.startswith(("procs_running ", "procs_blocked "))},
+            "psi": {name: psi(read("/proc/pressure/" + name)) for name in ("cpu", "memory", "io")},
+            "vmstat": {k: v for k, v in vm.items() if k.startswith(("pgscan", "pgsteal", "allocstall", "pswp", "oom_kill", "pgmajfault", "nr_dirty", "nr_writeback"))},
+            "disks": {fields[2]: list(map(int, fields[3:])) for line in (read("/proc/diskstats") or "").splitlines()
+                      if len(fields := line.split()) >= 14 and fields[2] in ("sda", "nvme0n1")},
+            "zram": {key: read("/sys/block/zram0/" + key) for key in ("mm_stat", "io_stat", "bd_stat")},
+            "groups": groups(), "probes": self.probes.snapshot(),
+        }
+        if now - self.last_process_time >= 5 or not self.process_data:
+            self.previous_processes, self.process_data = processes(self.previous_processes, max(0.001, now - self.last_process_time))
+            self.last_process_time = now
+        sample["processes"] = self.process_data
+        sample["process_sample_age_s"] = round(now - self.last_process_time, 3)
+        return sample
+
+    def capture(self, reasons, now):
+        if self.pending:
+            self.pending["reasons"] = sorted(set(self.pending["reasons"] + reasons))
+            return
+        pending = {"trigger_utc": datetime.now(timezone.utc).isoformat(), "trigger_mono": now,
+                   "reasons": reasons, "samples": list(self.ring),
+                   "context": {"status": "collecting"}}
+        self.pending = pending
+        if not self.context_thread or not self.context_thread.is_alive():
+            def collect():
+                pending["context"] = context_snapshot()
+            self.context_thread = threading.Thread(target=collect, daemon=True)
+            self.context_thread.start()
+        else:
+            pending["context"] = {"status": "previous context worker still blocked"}
+
+    def finish_capture(self):
+        path = self.state / ("incident-" + str(time.time_ns()) + ".json.gz")
+        temp = path.with_suffix(".tmp")
+        with gzip.open(temp, "wt", compresslevel=1) as stream:
+            json.dump(self.pending, stream, separators=(",", ":"))
+        temp.replace(path)
+        self.last_capture = str(path)
+        self.pending = None
+        prune(self.state)
+        print("Captured " + str(path), flush=True)
+
+    def run(self):
+        self.probes.start()
+        for sig in (signal.SIGTERM, signal.SIGINT):
+            signal.signal(sig, lambda *_: self.stop.set())
+        last_status = 0
+        try:
+            while not self.stop.is_set():
+                start = time.monotonic()
+                sample = self.sample()
+                self.last_sample = sample
+                self.ring.append(sample)
+                self.log.info(json.dumps(sample, separators=(",", ":")))
+                if self.pending:
+                    self.pending["samples"].append(sample)
+                reasons = self.triggers.evaluate(sample)
+                marker = self.runtime / "mark"
+                if marker.exists():
+                    marker.unlink(missing_ok=True)
+                    reasons.append("manual-marker")
+                if reasons:
+                    self.capture(reasons, start)
+                if self.pending and start - self.pending["trigger_mono"] >= 20:
+                    self.finish_capture()
+                if start - last_status >= 5:
+                    atomic_json(self.state / "status.json", {"pid": os.getpid(), "sample": sample,
+                                "pending": self.pending["reasons"] if self.pending else None,
+                                "last_capture": self.last_capture})
+                    last_status = start
+                self.stop.wait(max(0, 1 - (time.monotonic() - start)))
+        finally:
+            if self.pending:
+                self.pending["ended_early"] = True
+                self.finish_capture()
+            self.handler.close()
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("command", choices=("run", "mark", "status"))
+    parser.add_argument("--state-dir", type=Path, default=STATE)
+    parser.add_argument("--runtime-dir", type=Path, default=RUNTIME)
+    args = parser.parse_args()
+    os.umask(0o077)
+    if args.command == "run":
+        Recorder(args.state_dir, args.runtime_dir).run()
+    elif args.command == "mark":
+        if subprocess.run(["systemctl", "--user", "is-active", "--quiet", "freeze-watch.service"], timeout=3).returncode:
+            parser.exit(1, "freeze-watch.service is not active\n")
+        (args.runtime_dir / "mark").touch()
+        print("Freeze marker requested. Incident capture finishes about 20 seconds after the trigger.")
+    else:
+        value = read(args.state_dir / "status.json")
+        if value is None:
+            parser.exit(1, "No recorder status is available\n")
+        status = json.loads(value)
+        sample = status["sample"]
+        active = subprocess.run(["systemctl", "--user", "is-active", "--quiet", "freeze-watch.service"], timeout=3).returncode == 0
+        age = (datetime.now(timezone.utc) - datetime.fromisoformat(sample["utc"])).total_seconds()
+        print(json.dumps({"active": active, "sample_utc": sample["utc"], "sample_age_s": round(age, 1), "pid": status["pid"],
+                          "hyprland": sample["probes"].get("hyprland"),
+                          "probe_stage": sample["probes"].get("stage"),
+                          "pending": status["pending"], "last_capture": status["last_capture"],
+                          "data_directory": str(args.state_dir)}, indent=2))
+
+
+if __name__ == "__main__":
+    main()

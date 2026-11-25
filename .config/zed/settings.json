@@ -6,29 +6,73 @@
 // To see all of Zed's default settings without changing your
 // custom settings, run `zed: open default settings` from the
 // command palette (cmd-shift-p / ctrl-shift-p)
+//
+// Agent servers, models, context servers and their API keys are
+// machine-specific; configure them locally in Zed.
 {
-  "icon_theme": "Material Icon Theme",
-  "assistant": {
-    "default_model": {
-      "provider": "zed.dev",
-      "model": "claude-3-7-sonnet-latest"
-    },
-    "version": "2"
+  "status_bar": {
+    "cursor_position_button": false
   },
-  "features": {
-    "edit_prediction_provider": "zed"
+  "debugger": {
+    "button": false
+  },
+  "diagnostics": {
+    "button": false
+  },
+  "global_lsp_settings": {
+    "button": false
+  },
+  "cli_default_open_behavior": "existing_window",
+  "project_panel": {
+    "dock": "left"
+  },
+  "outline_panel": {
+    "button": false,
+    "dock": "left"
+  },
+  "collaboration_panel": {
+    "button": false,
+    "dock": "left"
+  },
+  "git_panel": {
+    "dock": "right",
+    "tree_view": true
+  },
+  "inlay_hints": {
+    "show_background": false,
+    "enabled": true
+  },
+  "always_treat_brackets_as_autoclosed": false,
+  "indent_guides": {
+    "background_coloring": "disabled"
+  },
+  "soft_wrap": "editor_width",
+  "toolbar": {
+    "code_actions": false
+  },
+  "minimap": {
+    "show": "always"
+  },
+  "format_on_save": "off",
+  "relative_line_numbers": "enabled",
+  "restore_on_startup": "last_workspace",
+  "icon_theme": {
+    "mode": "dark",
+    "light": "Material Icon Theme",
+    "dark": "Material Icon Theme"
   },
   "base_keymap": "VSCode",
-  "vim_mode": true,
+  "vim_mode": false,
   "ui_font_size": 16,
   "buffer_font_size": 16,
   "theme": {
-    "mode": "system",
+    "mode": "dark",
     "light": "One Light",
-    "dark": "Tokyo Night Storm"
+    "dark": "Catppuccin Mocha"
   },
 
   "terminal": {
+    "dock": "bottom",
     "shell": {
       "program": "/usr/bin/fish"
     }

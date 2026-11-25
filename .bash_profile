@@ -6,3 +6,8 @@
 if [ -f ~/.bashrc ]; then
     . ~/.bashrc
 fi
+
+# LM Studio CLI (lms), when installed
+if [ -d "$HOME/.lmstudio/bin" ]; then
+    export PATH="$PATH:$HOME/.lmstudio/bin"
+fi

@@ -29,5 +29,16 @@
     "bindings": {
       "shift-tab": "editor::Outdent"
     }
+  },
+  {
+    "context": "Terminal",
+    "bindings": {
+      "ctrl-s": ["terminal::SendKeystroke", "ctrl-s"]
+    }
+  },
+  {
+    "bindings": {
+      "ctrl-q": null
+    }
   }
 ]

@@ -560,7 +560,7 @@ require("lazy").setup({
 					--
 					-- When you move your cursor, the highlights will be cleared (the second autocommand).
 					local client = vim.lsp.get_client_by_id(event.data.client_id)
-					if client and client.supports_method(vim.lsp.protocol.Methods.textDocument_documentHighlight) then
+					if client and client:supports_method(vim.lsp.protocol.Methods.textDocument_documentHighlight) then
 						local highlight_augroup =
 							vim.api.nvim_create_augroup("kickstart-lsp-highlight", { clear = false })
 						vim.api.nvim_create_autocmd({ "CursorHold", "CursorHoldI" }, {
@@ -588,7 +588,7 @@ require("lazy").setup({
 					-- code, if the language server you are using supports them
 					--
 					-- This may be unwanted, since they displace some of your code
-					if client and client.supports_method(vim.lsp.protocol.Methods.textDocument_inlayHint) then
+					if client and client:supports_method(vim.lsp.protocol.Methods.textDocument_inlayHint) then
 						map("<leader>th", function()
 							vim.lsp.inlay_hint.enable(not vim.lsp.inlay_hint.is_enabled({ bufnr = event.buf }))
 						end, "[T]oggle Inlay [H]ints")
@@ -796,7 +796,7 @@ require("lazy").setup({
 					-- Accept ([y]es) the completion.
 					--  This will auto-import if your LSP supports it.
 					--  This will expand snippets if the LSP sent a snippet.
-					["<C-y>"] = cmp.mapping.confirm({ select = true }),
+					["<Tab>"] = cmp.mapping.confirm({ select = true }),
 
 					-- If you prefer more traditional completion keymaps,
 					-- you can uncomment the following lines
@@ -1010,5 +1010,21 @@ vim.keymap.set("n", "<leader>e", ":NvimTreeToggle<CR>", { desc = "Toggle file ex
 vim.keymap.set("n", "<leader>t", ":tabnew<CR>", { desc = "Open new tab" })
 vim.keymap.set("n", "<leader>n", ":tabnext<CR>", { desc = "Next tab" })
 vim.keymap.set("n", "<leader>p", ":tabprevious<CR>", { desc = "Previous tab" })
+
+-- Normal mode (move current line)
+vim.keymap.set("n", "<C-j>", ":m .+1<CR>==", { noremap = true, silent = true })
+vim.keymap.set("n", "<C-k>", ":m .-2<CR>==", { noremap = true, silent = true })
+-- Visual mode (move selected lines)
+vim.keymap.set("v", "<C-j>", ":m '>+1<CR>gv=gv", { noremap = true, silent = true })
+vim.keymap.set("v", "<C-k>", ":m '<-2<CR>gv=gv", { noremap = true, silent = true })
+-- Insert mode (move current line, return to insert)
+vim.keymap.set("i", "<C-j>", "<Esc>:m .+1<CR>==gi", { noremap = true, silent = true })
+vim.keymap.set("i", "<C-k>", "<Esc>:m .-2<CR>==gi", { noremap = true, silent = true })
+
+vim.api.nvim_set_keymap("i", "jj", "<ESC>", { noremap = false })
+vim.api.nvim_set_keymap("i", "jk", "<ESC>", { noremap = false })
+
+-- vim.keymap.set("n", "<A-v>", "<C-v>", { noremap = true })
+-- vim.api.nvim_set_keymap("n", "<C-c>", "<C-v>", { noremap = true })
 -- The line beneath this is called `modeline`. See `:help modeline`
 -- vim: ts=2 sts=2 sw=2 et

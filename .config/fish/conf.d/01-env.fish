@@ -3,25 +3,38 @@ set -gx EDITOR nvim
 set -gx VISUAL nvim
 set -x TERMINAL kitty
 set -x TERM kitty
-set -gx BROWSER "librewolf"
+set -x BROWSER zen
 set -gx MANPAGER "nvim +Man!"
 
 # Path Settings
-set -x PATH /usr/local/bin $PATH
-set -x PATH $PATH $HOME/go/bin
+fish_add_path --global --prepend /usr/local/bin $HOME/.local/bin
+fish_add_path --global --append $HOME/go/bin $HOME/.cargo/bin
 
-# Script directories
-set LINUX_SETUP_SCRIPTS $HOME/Dokumente/GitHub/Linux-Setup/Scripts
-set OPEN_LINUX_SCRIPTS $HOME/Dokumente/GitHub/Open-Linux-Setup/Other
-set LOCAL_SCRIPTS $HOME/.local/scripts
-set LOCAL_APPLICATIONS $HOME/.local/share/applications
-set HYPR_SCRIPTS $HOME/.config/hypr/scripts
-set WAYBAR_SCRIPTS $HOME/.config/waybar/scripts
+# Script directories. LINUX_SETUP_SCRIPTS and OPEN_LINUX_SETUP_SCRIPTS point at
+# optional, separate script checkouts and come from personal.env.
+set -l SCRIPTS_DIR_EXE \
+    $HOME/.local/scripts \
+    $HOME/.local/share/applications \
+    $HOME/.config/hypr/scripts \
+    $HOME/.config/waybar/scripts
+for dir in $LINUX_SETUP_SCRIPTS $OPEN_LINUX_SETUP_SCRIPTS
+    if test -n "$dir"; and test -d "$dir"
+        set -a SCRIPTS_DIR_EXE $dir
+    end
+end
+fish_add_path --global --append $SCRIPTS_DIR_EXE
 
-# Combine all script directories
-set -x SCRIPTS_DIR_PATH "$LINUX_SETUP_SCRIPTS:$OPEN_LINUX_SCRIPTS:$LOCAL_SCRIPTS:$LOCAL_APPLICATIONS:$HYPR_SCRIPTS:$WAYBAR_SCRIPTS"
-set -x PATH "$PATH:$SCRIPTS_DIR_PATH"
+# Make scripts executable (interactive shells only; skip if 'find' missing)
+if status is-interactive; and type -q find
+    for dir in $SCRIPTS_DIR_EXE
+        if test -d $dir
+            command find $dir -type f '(' -name '*.sh' -o -name '*.desktop' ')' -exec chmod +x '{}' ';'
+        end
+    end
+end
 
-# Make scripts executable
-set -l SCRIPTS_DIR_EXE $LINUX_SETUP_SCRIPTS $OPEN_LINUX_SCRIPTS $LOCAL_SCRIPTS $LOCAL_APPLICATIONS $HYPR_SCRIPTS $WAYBAR_SCRIPTS
-find $SCRIPTS_DIR_EXE -type f '(' -name '*.sh' -o -name '*.desktop' ')' -exec chmod +x '{}' ';'
+# Python tools use the system CA bundle
+set -gx UV_SYSTEM_CERTS true
+set -gx SSL_CERT_FILE /etc/ssl/certs/ca-certificates.crt
+set -gx REQUESTS_CA_BUNDLE $SSL_CERT_FILE
+set -x PYTHONHTTPSVERIFY 1

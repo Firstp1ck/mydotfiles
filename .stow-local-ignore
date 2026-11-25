@@ -26,7 +26,7 @@ _darcs
 
 # Templates stay in the repository so editing the live copy never edits a
 # tracked file; local values are never deployed from the checkout.
-^/\.config/dotfiles/.+\.example
+.+\.example
 ^/\.config/dotfiles/personal\.env
 ^/\.config/dotfiles/leak-patterns
 ^/\.config/hypr/sources
@@ -43,6 +43,11 @@ _darcs
 ^/\.config/input-remapper-2/(config|xmodmap)\.json
 ^/\.local/share/calcurse
 ^/\.config/gh/hosts\.yml
+^/\.config/glab-cli/config\.yml
+^/\.config/yt-tui/(config\.jsonc|history\.json)
+^/\.config/pacsea/lists
+^/\.lmstudio
+^/\.local/state
 ^/\.cache
 
 # Credentials and keys

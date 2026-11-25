@@ -1,0 +1,26 @@
+[Unit]
+Description=Bounded desktop freeze diagnostic recorder
+After=graphical-session.target
+StartLimitIntervalSec=120
+StartLimitBurst=3
+
+[Service]
+Type=simple
+ExecStart=%h/.local/bin/freeze-watch run
+Restart=on-failure
+RestartSec=10
+TimeoutStopSec=10
+UMask=0077
+NoNewPrivileges=yes
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7
+IOAccounting=yes
+CPUQuota=20%
+MemoryMax=128M
+TasksMax=16
+RuntimeDirectory=freeze-watch
+RuntimeDirectoryMode=0700
+
+[Install]
+WantedBy=default.target

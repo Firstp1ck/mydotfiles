@@ -18,6 +18,13 @@
 .config/input-remapper-2/xmodmap.json
 .local/share/calcurse/
 .config/gh/hosts.yml
+.config/glab-cli/config.yml
+.config/yt-tui/config.jsonc
+.config/yt-tui/history.json
+.config/pacsea/lists/
+/.lmstudio/*
+!/.lmstudio/settings.json.example
+.local/state/
 .cache/
 .stow_abs_symlinks_tmp/
 *.bak
