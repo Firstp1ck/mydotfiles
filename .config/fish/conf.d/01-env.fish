@@ -1,7 +1,3 @@
-# Language Settings
-set -gx LANG de_CH.UTF-8
-set -gx LANGUAGE de_CH:en_US
-
 # Editor and Terminal Settings
 set -gx EDITOR nvim
 set -gx VISUAL nvim

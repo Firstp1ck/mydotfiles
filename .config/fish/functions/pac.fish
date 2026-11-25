@@ -9,7 +9,12 @@ function pac
         case sea
             yay -Ss $argv[2..-1]
         case mir
-            sudo reflector --verbose --country DE,CH,AT --protocol https --sort rate --latest 20 --download-timeout 6 --save /etc/pacman.d/mirrorlist
+            # MIRROR_COUNTRY (personal.env) narrows reflector to e.g. "DE,FR"; empty ranks all mirrors.
+            set -l country_args
+            if test -n "$MIRROR_COUNTRY"
+                set country_args --country $MIRROR_COUNTRY
+            end
+            sudo reflector --verbose $country_args --protocol https --sort rate --latest 20 --download-timeout 6 --save /etc/pacman.d/mirrorlist
         case '*'
             echo "Usage: pac [up|in|rm|sea|mir] [package_name]"
             echo "  up  - update system packages"

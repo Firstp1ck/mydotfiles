@@ -87,7 +87,10 @@ alias zj='zellij'
 # Pacman/yay/apt alias
 alias pcn='sudo pacman'
 alias pacman='sudo pacman'
-alias pacsy='sudo reflector --verbose --country DE,CH,AT --protocol https --sort rate --latest 20 --download-timeout 6 --save /etc/pacman.d/mirrorlist'
+# MIRROR_COUNTRY (personal.env) narrows reflector to e.g. "DE,FR"; empty ranks all mirrors.
+pacsy() {
+    sudo reflector --verbose ${MIRROR_COUNTRY:+--country "$MIRROR_COUNTRY"} --protocol https --sort rate --latest 20 --download-timeout 6 --save /etc/pacman.d/mirrorlist
+}
 alias pacup='sudo pacman -Syu'
 alias pacin='sudo pacman -S'
 alias pacrm='sudo pacman -Rns'
@@ -145,10 +148,6 @@ if [ -d "$SCRIPTS_DIR" ]; then
     find "$SCRIPTS_DIR" -type f -name "*.sh" -exec chmod +x {} \;
 fi
 
-# Language settings
-export LANG="de_CH.UTF-8"
-export LANGUAGE=de_CH:en_US
-
 export HISTCONTROL=ignoreboth
 
 # Git prompt settings
@@ -168,12 +167,10 @@ export OLLAMA_USE_GPU=1
 export OLLAMA_MAX_LOADED_MODELS=2
 export OLLAMA_NUM_PARALLEL=4
 export OLLAMA_MAX_QUEUE=512
-export OLLAMA_MODELS=/mnt/data/Ollama/
 export HSA_OVERRIDE_GFX_VERSION=11.0.1
 export ROCR_VISIBLE_DEVICES=0
 
-# export OLLAMA_HOST=0.0.0.0
-# chmod -R 775 $OLLAMA_MODELS
+# OLLAMA_MODELS and OLLAMA_HOST are machine-specific; set them in personal.env.
 
 #Java settings
 # export INSTALL4J_JAVA_HOME=/usr/lib/jvm/java-17-openjdk

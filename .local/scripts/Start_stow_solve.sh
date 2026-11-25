@@ -55,7 +55,6 @@ if ! command -v stow >/dev/null 2>&1; then
     exit 1
 fi
 
-# Set DOTFILES_DIR to /home/user/.dotfiles
 DOTFILES_DIR="$HOME/.dotfiles"
 log "INFO" "Using dotfiles directory: $DOTFILES_DIR"
 
@@ -87,7 +86,7 @@ while IFS= read -r relpath; do
     # Skip empty lines
     [ -z "$relpath" ] && continue
     
-    # Remove the username prefix if it exists (e.g., "user/")
+    # Drop the leading path component Stow prints before the relative path
     cleaned_path=${relpath#*/}
     log "DEBUG" "Processing potential symlink: $cleaned_path"
     

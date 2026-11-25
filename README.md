@@ -23,7 +23,7 @@ My personal dotfiles for a Hyprland-based Linux desktop environment, featuring a
 
 1. Clone this repository:
 ```bash
-git clone https://github.com/Firstp1ck/.dotfiles.git ~/.dotfiles
+git clone https://github.com/Firstp1ck/mydotfiles.git ~/.dotfiles
 ```
 
 2. Use GNU Stow to create symlinks:
@@ -83,7 +83,14 @@ sudo pacman -S grub findmnt
 
 ## Configuration
 
-Before starting Hyprland, ensure the following configurations are properly set:
+Hyprland reads its settings from `~/.config/hypr/sources/`. That directory is
+machine-specific and not tracked; the repository ships defaults in
+`~/.config/hypr/sources_example/`. Create your local copy before the first
+Hyprland start:
+
+```bash
+cp -r ~/.config/hypr/sources_example ~/.config/hypr/sources
+```
 
 ### Monitor Setup
 1. Check available monitors:
@@ -91,29 +98,25 @@ Before starting Hyprland, ensure the following configurations are properly set:
 hyprctl monitors
 ```
 
-2. Identify the primary monitor and its resolution.
+2. The default `sources/monitors.conf` uses every output at its preferred mode.
+   Pin outputs, positions and workspaces there if you need a fixed layout.
 
-3. Check and edit `.config/hypr/monitors.conf`:
-```bash
-vim ~/.config/hypr/monitors.conf
-```
-4. Update monitor settings in `.config/hypr/sources/change_wallpaper.conf`:
-- Modify `MONITORS` variable to match your setup
+3. In `sources/change_wallpaper.conf`, list outputs in `MONITORS`, or leave it
+   empty to set the wallpaper on all outputs.
 
 ### Wallpaper Configuration
 1. Check wallpaper paths:
-- In `hyprlock.conf`: Verify wallpaper path exists
-- In `sources/app_variables.conf`: Update `$wallpaper` variable
-- In `sources/change_wallpaper.conf`: Verify `WALLPAPER_DIR` path
+- In `sources/app_variables.conf`: set `$wallpaper` (also used by `hyprlock.conf`)
+- In `sources/change_wallpaper.conf`: verify `WALLPAPER_DIR`
 
-2. Ensure wallpaper directory exists and contains images:
+2. Ensure the wallpaper directory exists and contains images:
 ```bash
-mkdir -p ~/Pictures/wallpapers
+mkdir -p ~/Pictures/Wallpapers
 ```
 
 ### Hyprland Configuration
 - Window management settings in `.config/hypr/sources/look_and_feel.conf`
-- Keybindings in `.config/hypr/sources/binds.conf`
+- Keybindings in `.config/hypr/sources/keybindings.conf`
 - Autostart applications in `.config/hypr/sources/autostart.conf`
 
 ### Log Locations

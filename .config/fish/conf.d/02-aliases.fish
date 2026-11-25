@@ -21,7 +21,7 @@ alias cwd='pwd -P'
 # Pacman/yay/apt alias
 alias pcn='sudo pacman'
 alias pacman='sudo pacman'
-alias pacsy='sudo reflector --verbose --country DE,CH,AT --protocol https --sort rate --latest 20 --download-timeout 6 --save /etc/pacman.d/mirrorlist'
+alias pacsy='pac mir'
 alias pacup='sudo pacman -Syu'
 alias pacin='sudo pacman -S || yay -S'
 alias pacrm='sudo pacman -Rns'

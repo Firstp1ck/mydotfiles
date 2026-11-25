@@ -73,7 +73,6 @@
     },
 
     "clock": {
-        "timezone": "Zurich",
         "format": "{:%a %d %b %Y | %H:%M}",
         "tooltip-format": "<big><tt><small>{calendar}</small></tt></big>",
         "on-click": "~/.config/hypr/scripts/float_calendar.sh"
@@ -160,13 +159,13 @@
         "format-alt-click": "click",
         "interval": 3600,
         "return-type": "json",
-        "exec": "$HOME/.config/waybar/scripts/weather.py",
+        "exec": "bash -c '. ~/.local/scripts/lib/personal_env.sh && load_personal_env && exec ~/.config/waybar/scripts/weather.py'",
         "tooltip": true,
         "on-click": "$HOME/.config/waybar/scripts/weather.sh"
     },
 
     "custom/brightness": {
-    "exec": "ddcutil -b 7 getvcp 10 -t | awk '{print $4}'",
+    "exec": "$HOME/.config/waybar/scripts/brightness.sh get",
     "interval": 1,
     "format": " {}%",
     "on-scroll-down": "$HOME/.config/waybar/scripts/brightness.sh -10",
@@ -194,7 +193,7 @@
         "menu": "on-click-right",
         "menu-file": "~/.config/waybar/update_menu.xml",
         "menu-actions": {
-            "update": "kitty ~/Dokumente/GitHub/Linux-Setup/Scripts/Start_System_setup.sh --function update_arch"
+            "update": "kitty --hold sh -c 'if command -v yay >/dev/null; then yay -Syu; else sudo pacman -Syu; fi'"
         }
     },
 

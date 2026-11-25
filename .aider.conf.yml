@@ -1,17 +1,10 @@
 
 # =====================================================
 # .aider.conf.yml - Aider configuration
-# Optimized for local Ollama + devstral-small-2
+# Model and endpoint are machine-specific: set AIDER_MODEL and
+# OPENAI_API_BASE in ~/.config/dotfiles/personal.env or in a project's own
+# .aider.conf.yml.
 # =====================================================
-
-# === Model Configuration ===
-model: ollama_chat/devstral-small-2:24b
-openai-api-base: http://127.0.0.1:11434/v1
-
-# === Context & Performance ===
-# Matches OLLAMA_CONTEXT_LENGTH=32768
-map-tokens: 24000
-max-chat-history-tokens: 8000
 
 # === File Restrictions: Whitelist Only ===
 # SECURITY: Everything read-only except these directories

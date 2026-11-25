@@ -1,18 +1,21 @@
 #!/usr/bin/env bash
 
-replay_dir="/mnt/data/Replays"
+# shellcheck source=/dev/null
+. "$HOME/.local/scripts/lib/personal_env.sh" || exit 1
+load_personal_env
+
+replay_dir="${REPLAY_DIR:-$HOME/Videos/Replays}"
 
 # Create replay directory if it doesn't exist
 mkdir -p "$replay_dir"
 
 # Store gpu-screen-recorder command with original formatting
 GSR_CMD="gpu-screen-recorder \
-    -w DP-1 \
-    -s 2560x1440 \
+    -w ${REPLAY_OUTPUT:-screen} \
     -f 60 \
     -c mkv \
     -r 300 \
-    -a alsa_output.usb-046d_G435_Wireless_Gaming_Headset_V001008005.1-01.analog-stereo.monitor \
+    -a ${REPLAY_AUDIO:-default_output} \
     -restart-replay-on-save yes \
     -o \"$replay_dir\""
 

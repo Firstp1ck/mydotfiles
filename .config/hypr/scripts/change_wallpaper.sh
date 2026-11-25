@@ -7,7 +7,7 @@ CONFIG_FILE="${HOME}/.config/hypr/sources/change_wallpaper.conf"
 if [ -f "$CONFIG_FILE" ]; then
     source "$CONFIG_FILE"
 else
-    echo "Config file not found: $CONFIG_FILE"
+    echo "Config file not found: $CONFIG_FILE (copy it from sources_example/)"
     exit 1
 fi
 
@@ -25,6 +25,10 @@ WALLPAPER=$(find "$WALLPAPER_DIR" -type f \( -iname "*.jpg" -o -iname "*.png" -o
 
 # Apply wallpaper to all monitors
 hyprctl hyprpaper preload "$WALLPAPER"
+# An empty output name makes hyprpaper apply the image to every output.
+if [ "${#MONITORS[@]}" -eq 0 ]; then
+  MONITORS=("")
+fi
 for monitor in "${MONITORS[@]}"; do
   hyprctl hyprpaper wallpaper "$monitor,$WALLPAPER"
 done

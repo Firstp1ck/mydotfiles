@@ -5,7 +5,12 @@ if [ -z "$KITTY_WINDOW_ID" ]; then
     exec kitty --title Notes bash "$0" "$@"
 fi
 
-notes_dir="/mnt/data/Onedrive/Dokumente/0_Notes"
+# shellcheck source=/dev/null
+. "$HOME/.local/scripts/lib/personal_env.sh" || exit 1
+load_personal_env
+
+notes_dir="${NOTES_DIR:-$HOME/Documents/Notes}"
+mkdir -p "$notes_dir"
 
 # Ask if the user wants to create a new file
 read -rp "Do you want to create a new file? (Y/n) " choice
