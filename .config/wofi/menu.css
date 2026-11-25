@@ -24,6 +24,31 @@ window {
     margin-bottom: 0px;
 }
 
+#launcher-back {
+    margin: 10px 0px 2px 12px;
+    padding: 8px 12px;
+    min-height: 0px;
+    border: 1px solid #45475a;
+    border-radius: 12px;
+    background-image: none;
+    background-color: #242446;
+    color: #cdd6f4;
+    font-weight: bold;
+    box-shadow: none;
+    text-shadow: none;
+}
+
+#launcher-back:hover, #launcher-back:active {
+    border-color: #89b4fa;
+    background-color: #89b4fa;
+    color: #1e1e2e;
+}
+
+#launcher-back:focus {
+    border-color: #6cbdff;
+    outline: none;
+}
+
 #inner-box {
     margin: 4px;
     border: 20px solid #1e1e2e;
@@ -79,4 +104,14 @@ window {
     border: none;
     border-radius: 5px;
     background-color: #89b4fa;
+}
+
+#entry label.secondary-detail {
+    font-size: 0.85em;
+    font-weight: normal;
+    color: #9399b2;
+}
+
+#entry:selected label.secondary-detail {
+    color: #45475a;
 }

@@ -1,0 +1,147 @@
+[
+    {
+        "input_combination": [
+            {
+                "type": 1,
+                "code": 2,
+                "origin_hash": "2fb4547b2e836f8c6f4bbb7f48c1a737"
+            }
+        ],
+        "target_uinput": "keyboard + mouse",
+        "output_symbol": "F1",
+        "name": "1",
+        "mapping_type": "key_macro"
+    },
+    {
+        "input_combination": [
+            {
+                "type": 1,
+                "code": 3,
+                "origin_hash": "2fb4547b2e836f8c6f4bbb7f48c1a737"
+            }
+        ],
+        "target_uinput": "keyboard + mouse",
+        "output_symbol": "F2",
+        "mapping_type": "key_macro"
+    },
+    {
+        "input_combination": [
+            {
+                "type": 1,
+                "code": 4,
+                "origin_hash": "2fb4547b2e836f8c6f4bbb7f48c1a737"
+            }
+        ],
+        "target_uinput": "keyboard + mouse",
+        "output_symbol": "F3",
+        "mapping_type": "key_macro"
+    },
+    {
+        "input_combination": [
+            {
+                "type": 1,
+                "code": 5,
+                "origin_hash": "2fb4547b2e836f8c6f4bbb7f48c1a737"
+            }
+        ],
+        "target_uinput": "keyboard + mouse",
+        "output_symbol": "F4",
+        "mapping_type": "key_macro"
+    },
+    {
+        "input_combination": [
+            {
+                "type": 1,
+                "code": 6,
+                "origin_hash": "2fb4547b2e836f8c6f4bbb7f48c1a737"
+            }
+        ],
+        "target_uinput": "keyboard + mouse",
+        "output_symbol": "F5",
+        "mapping_type": "key_macro"
+    },
+    {
+        "input_combination": [
+            {
+                "type": 1,
+                "code": 7,
+                "origin_hash": "2fb4547b2e836f8c6f4bbb7f48c1a737"
+            }
+        ],
+        "target_uinput": "keyboard + mouse",
+        "output_symbol": "F6",
+        "mapping_type": "key_macro"
+    },
+    {
+        "input_combination": [
+            {
+                "type": 1,
+                "code": 8,
+                "origin_hash": "2fb4547b2e836f8c6f4bbb7f48c1a737"
+            }
+        ],
+        "target_uinput": "keyboard + mouse",
+        "output_symbol": "F7",
+        "mapping_type": "key_macro"
+    },
+    {
+        "input_combination": [
+            {
+                "type": 1,
+                "code": 9,
+                "origin_hash": "2fb4547b2e836f8c6f4bbb7f48c1a737"
+            }
+        ],
+        "target_uinput": "keyboard + mouse",
+        "output_symbol": "F8",
+        "mapping_type": "key_macro"
+    },
+    {
+        "input_combination": [
+            {
+                "type": 1,
+                "code": 10,
+                "origin_hash": "2fb4547b2e836f8c6f4bbb7f48c1a737"
+            }
+        ],
+        "target_uinput": "keyboard + mouse",
+        "output_symbol": "F9",
+        "mapping_type": "key_macro"
+    },
+    {
+        "input_combination": [
+            {
+                "type": 1,
+                "code": 12,
+                "origin_hash": "2fb4547b2e836f8c6f4bbb7f48c1a737"
+            }
+        ],
+        "target_uinput": "keyboard + mouse",
+        "output_symbol": "F11",
+        "mapping_type": "key_macro"
+    },
+    {
+        "input_combination": [
+            {
+                "type": 1,
+                "code": 13,
+                "origin_hash": "2fb4547b2e836f8c6f4bbb7f48c1a737"
+            }
+        ],
+        "target_uinput": "keyboard + mouse",
+        "output_symbol": "F12",
+        "mapping_type": "key_macro"
+    },
+    {
+        "input_combination": [
+            {
+                "type": 1,
+                "code": 11,
+                "origin_hash": "2fb4547b2e836f8c6f4bbb7f48c1a737"
+            }
+        ],
+        "target_uinput": "keyboard + mouse",
+        "output_symbol": "F10",
+        "mapping_type": "key_macro"
+    }
+]

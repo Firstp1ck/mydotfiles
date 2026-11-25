@@ -1,0 +1,15 @@
+[
+    {
+        "input_combination": [
+            {
+                "type": 1,
+                "code": 2,
+                "origin_hash": "2fb4547b2e836f8c6f4bbb7f48c1a737"
+            }
+        ],
+        "target_uinput": "keyboard",
+        "output_symbol": "",
+        "name": "Teleport",
+        "mapping_type": "key_macro"
+    }
+]

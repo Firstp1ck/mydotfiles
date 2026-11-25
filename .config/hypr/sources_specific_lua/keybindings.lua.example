@@ -1,0 +1,25 @@
+-- Copy to keybindings.lua in this directory (untracked) for optional binds.
+-- The Waybar keybind viewer reads only sources_lua/keybindings.lua, so binds
+-- here (and any secrets they reference) stay out of it.
+local vars = rawget(_G, "HYPR_VARS") or {}
+local hyprscripts = vars.hyprscripts or "~/.config/hypr/scripts"
+
+-- Save the GPU Screen Recorder replay buffer
+-- hl.bind("SUPER + SHIFT + S", hl.dsp.exec_cmd(hyprscripts .. "/save_replay.sh"))
+
+-- Toggle OBS recording; obs-cmd reads its WebSocket URL from your own config
+-- hl.bind("CTRL + ALT + Y", hl.dsp.exec_cmd("obs-cmd recording toggle"))
+
+-- Dictation with the hyprwhspr package
+-- hl.bind("SUPER + ALT + D", hl.dsp.exec_cmd("/usr/lib/hyprwhspr/config/hyprland/hyprwhspr-tray.sh record"))
+
+-- T3 Code
+-- hl.bind("SUPER + CTRL + T", hl.dsp.exec_cmd("env T3CODE_TELEMETRY_ENABLED=false t3code"))
+
+-- A Lutris game by id (`lutris --list-games`)
+-- hl.bind("SUPER + CTRL + Y", hl.dsp.exec_cmd("env LUTRIS_SKIP_INIT=1 lutris lutris:rungameid/<ID>"))
+
+-- Hide and restore the windows of the current workspace. Unbound by default
+-- until hide and restore are tested on your Hyprland version (see
+-- HYPRLAND_PR_16140_IMPACT.md).
+-- hl.bind("SUPER + S", hl.dsp.exec_cmd(hyprscripts .. "/minimize_per_workspace.sh"))

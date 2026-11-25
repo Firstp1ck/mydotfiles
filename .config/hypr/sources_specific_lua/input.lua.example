@@ -1,0 +1,9 @@
+-- Copy to input.lua in this directory (untracked) to set your keyboard.
+-- Layout and variant names: `localectl list-x11-keymap-layouts` and
+-- `localectl list-x11-keymap-variants <layout>`.
+hl.config({
+    input = {
+        kb_layout = "us",
+        kb_variant = "",
+    },
+})

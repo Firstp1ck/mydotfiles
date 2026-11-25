@@ -6,14 +6,33 @@
 .config/dotfiles/personal.env
 .config/dotfiles/leak-patterns
 
-# Machine-specific Hyprland settings; copy them from sources_example/
+# Machine-specific Hyprland Lua overrides; copy them from the *.lua.example
+# templates. sources/ is the retired hyprlang location, kept ignored for
+# checkouts that still have local files there.
+.config/hypr/sources_specific_lua/*
+!.config/hypr/sources_specific_lua/*.lua.example
 .config/hypr/sources/
+
+# Machine-local Waybar profile and files generated at launch
+.config/waybar/config.local.jsonc
+.config/waybar/style.local.css
+.config/waybar/config.generated.jsonc
+.config/waybar/lmstudio_menu.xml
+.config/waybar/lmstudio_menu_actions.jsonc
+.config/waybar/lmstudio_models
+.config/waybar/temperature_hwmon_path
 
 # Runtime state that applications write next to their config
 .config/fish/fish_variables
 .local/share/fish/
 .config/discord/
 .config/waybar/keybinds_favorites.json
+.config/waybar/keybinds.log
+.config/mpd/database
+.config/mpd/log
+.config/mpd/state
+.config/chatgpt-voice/
+.local/share/chatgpt-voice/
 .config/input-remapper-2/config.json
 .config/input-remapper-2/xmodmap.json
 .local/share/calcurse/

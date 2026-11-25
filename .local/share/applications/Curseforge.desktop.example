@@ -1,0 +1,13 @@
+# Copy to ~/.local/share/applications/Curseforge.desktop and point Exec and
+# Icon at your CurseForge AppImage and an icon file (absolute paths; Exec does
+# not expand ~ or $HOME).
+[Desktop Entry]
+Type=Application
+Name=Curseforge
+GenericName=Addon Manager
+Comment=Addon Manager
+Exec=/path/to/CurseForge-latest.AppImage
+Icon=/path/to/Curseforge_Logo.png
+Terminal=false
+StartupNotify=true
+Categories=Game;

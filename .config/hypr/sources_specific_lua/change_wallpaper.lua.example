@@ -1,0 +1,7 @@
+-- Copy to change_wallpaper.lua in this directory (untracked).
+-- monitors: output names from `hyprctl monitors`, in the order the script
+-- applies them. Leave it empty to set the wallpaper on every output.
+_G.HYPR_WALLPAPER = {
+    dir = (os.getenv("HOME") or "") .. "/Pictures/Wallpapers",
+    monitors = { "MONITOR_1", "MONITOR_2" },
+}

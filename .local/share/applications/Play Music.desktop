@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Play Music
+GenericName=Terminal music player
+Comment=Terminal music player
+# Exec does not expand $HOME; sh does. The doubled backslash is the Desktop
+# Entry escape for a literal $ inside a quoted argument.
+Exec=kitty -e sh -c "\\$HOME/.config/hypr/scripts/play_music.sh"
+TryExec=kitty
+Icon=kmplayer
+Terminal=false
+StartupNotify=true
+Categories=AudioVideo;Audio;

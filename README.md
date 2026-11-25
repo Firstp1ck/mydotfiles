@@ -12,11 +12,11 @@ My personal dotfiles for a Hyprland-based Linux desktop environment, featuring a
   - [Stow Installation](#stow-installation)
 - [Configuration](#configuration)
   - [Personal Values](#personal-values)
-  - [Hyprland Sources](#hyprland-sources)
+  - [Hyprland Lua Configuration](#hyprland-lua-configuration)
+  - [Waybar Modules](#waybar-modules)
   - [Tools With Their Own Login](#tools-with-their-own-login)
   - [Monitor Setup](#monitor-setup)
   - [Wallpaper Configuration](#wallpaper-configuration)
-  - [Hyprland Configuration](#hyprland-configuration)
   - [Log Locations](#log-locations)
 - [Updates](#updates)
 - [Contributing](#contributing)
@@ -41,7 +41,7 @@ stow --no-folding .
 ```bash
 mkdir -p ~/.config/dotfiles
 cp ~/.dotfiles/.config/dotfiles/personal.env.example ~/.config/dotfiles/personal.env
-cp -r ~/.config/hypr/sources_example ~/.config/hypr/sources
+mkdir -p ~/.config/hypr/sources_specific_lua   # optional Hyprland overrides
 ```
 
 ## Prerequisites
@@ -70,7 +70,11 @@ Install all required packages:
 sudo pacman -S base-devel git curl wget stow
 
 # Window Management & Desktop Environment
-sudo pacman -S hyprland hyprpaper waybar wofi dunst
+sudo pacman -S hyprland hyprpaper hyprlock hypridle waybar wofi swaync jq
+sudo pacman -S fcitx5 satty   # keyboard toggle, screenshot editor
+# From the AUR or upstream: hyprshot, pyprland; optionally mpd and rmpc for
+# the shipped MPD client config. Optional Waybar modules list their own tools
+# in optional-modules.jsonc.example.
 sudo pacman -S qt5-wayland qt6-wayland xdg-desktop-portal-hyprland
 sudo pacman -S sddm plasma kde-applications xorg plasma-desktop plasma-wayland-session
 
@@ -147,16 +151,72 @@ is documented in `.config/dotfiles/personal.env.example`.
   ```
   `environment.d` does not run shell code, so keep plain `KEY=VALUE` lines.
 
-### Hyprland Sources
+### Hyprland Lua Configuration
 
-Hyprland reads its settings from `~/.config/hypr/sources/`. That directory is
-machine-specific and not tracked; the repository ships defaults in
-`~/.config/hypr/sources_example/`. Create your local copy before the first
-Hyprland start:
+The Hyprland setup uses the Lua configuration (Hyprland 0.55 or newer).
+`~/.config/hypr/hyprland.lua` loads the tracked defaults from
+`sources_lua/` and works without any local file.
+
+Machine-specific settings go into `~/.config/hypr/sources_specific_lua/`,
+which is not tracked or stowed. `hyprland.lua` loads each file there right
+after the default it refines, and only if it exists; an error in a present
+file is still reported by Hyprland. Templates live in the checkout:
+
+| Local file | Template | Use |
+| --- | --- | --- |
+| `app_variables.lua` | `app_variables.lua.example` | Terminal, browser, editor, the input device for the per-device rule |
+| `monitors.lua` | `monitors.lua.example` | Fixed outputs, modes, positions and workspace-to-output rules |
+| `input.lua` | `input.lua.example` | Keyboard layout and variant (default `us`) |
+| `autostart.lua` | `autostart.lua.example` | Per-machine programs, such as the optional Waybar helpers |
+| `keybindings.lua` | `keybindings.lua.example` | Optional binds (replay buffer, OBS, dictation, workspace minimize) |
+| `change_wallpaper.lua` | `change_wallpaper.lua.example` | Wallpaper directory and output order |
+
+Copy a template under its local name and edit it:
 
 ```bash
-cp -r ~/.config/hypr/sources_example ~/.config/hypr/sources
+mkdir -p ~/.config/hypr/sources_specific_lua
+cp ~/.dotfiles/.config/hypr/sources_specific_lua/monitors.lua.example ~/.config/hypr/sources_specific_lua/monitors.lua
 ```
+
+Scripts started from Hyprland read personal values from `personal.env` (see
+[Personal Values](#personal-values)). The desktop keys are:
+
+| Key | Used by |
+| --- | --- |
+| `PRIMARY_INPUT_METHOD`, `SECONDARY_INPUT_METHOD`, `*_INPUT_LABEL` | Keyboard layout toggle and its Waybar status (fcitx5) |
+| `NOTES_DIR`, `REPLAY_DIR`, `REPLAY_OUTPUT`, `REPLAY_AUDIO` | Notes and replay-buffer scripts |
+| `BATTLENET_WINEPREFIX` | `start_wow_dependencies.sh` |
+| `RADEONTOP_BUS` | `radeontop_logger.sh` |
+| `HUE_MONITOR`, `HUE_LIGHTS` | `hue_sync_monitor.sh` |
+| `DDC_BUSES` | Waybar brightness |
+| `WEATHER_FORECAST_URL`, `WEATHER_LOCATION`, `WEATHER_LOCATION_ID`, `WEATHER_IP_LOCATION` | Waybar weather module and its actions |
+| `WAYBAR_UPDATE_SCRIPT` | Waybar update menu |
+| `WAYBAR_VPN_IFACE`, `CHATGPT_WAKE_*`, `LMSTUDIO_*` | Optional Waybar modules |
+
+`HYPRLAND_PR_16140_IMPACT.md` describes the workspace identity change in
+newer Hyprland builds and what to test before upgrading.
+
+### Waybar Modules
+
+`~/.config/waybar/scripts/waybar_launch.sh` (started from `autostart.lua`)
+writes the config Waybar runs to `~/.cache/waybar/config.generated.jsonc`.
+It starts from the tracked `config.jsonc`, which needs no optional software.
+
+Optional modules (LM Studio, ChatGPT wake word, hyprwhspr dictation,
+WireGuard VPN) are listed in `.config/waybar/optional-modules.jsonc.example`.
+To enable them, copy it to `~/.config/waybar/config.local.jsonc` (untracked)
+and keep what you use. Each top-level key in that file replaces the same key
+in `config.jsonc`, so its module lists are complete lists. The LM Studio model
+menu is generated only when `custom/lmstudio` is defined.
+
+```bash
+cp ~/.dotfiles/.config/waybar/optional-modules.jsonc.example ~/.config/waybar/config.local.jsonc
+cp ~/.dotfiles/.config/waybar/style.local.css.example ~/.config/waybar/style.local.css   # hyprwhspr styling
+```
+
+When `~/.config/waybar/style.local.css` exists, the launcher passes it to
+Waybar instead of `style.css`; the template imports `style.css` and the
+hyprwhspr stylesheet. Launch logs are kept in `~/.local/state/waybar/`.
 
 ### Tools With Their Own Login
 
@@ -178,26 +238,23 @@ cp ~/.dotfiles/.lmstudio/settings.json.example ~/.lmstudio/settings.json
 hyprctl monitors
 ```
 
-2. The default `sources/monitors.conf` uses every output at its preferred mode.
-   Pin outputs, positions and workspaces there if you need a fixed layout.
+2. The default `sources_lua/monitors.lua` uses every output at its preferred
+   mode. Pin outputs, positions and workspaces in a local
+   `sources_specific_lua/monitors.lua` if you need a fixed layout.
 
-3. In `sources/change_wallpaper.conf`, list outputs in `MONITORS`, or leave it
-   empty to set the wallpaper on all outputs.
+3. In a local `sources_specific_lua/change_wallpaper.lua`, list outputs in
+   `monitors`, or leave the default empty list to set the wallpaper on all
+   outputs.
 
 ### Wallpaper Configuration
-1. Check wallpaper paths:
-- In `sources/app_variables.conf`: set `$wallpaper` (also used by `hyprlock.conf`)
-- In `sources/change_wallpaper.conf`: verify `WALLPAPER_DIR`
+1. `scripts/change_wallpaper.sh` reads its directory from `HYPR_WALLPAPER.dir`
+   (default `~/Pictures/Wallpapers`, set in `sources_lua/change_wallpaper.lua`).
+   `hyprlock.conf` blurs a screenshot by default and needs no image.
 
 2. Ensure the wallpaper directory exists and contains images:
 ```bash
 mkdir -p ~/Pictures/Wallpapers
 ```
-
-### Hyprland Configuration
-- Window management settings in `.config/hypr/sources/look_and_feel.conf`
-- Keybindings in `.config/hypr/sources/keybindings.conf`
-- Autostart applications in `.config/hypr/sources/autostart.conf`
 
 ### Log Locations
 - Hyprland: `~/.local/share/hyprland/`
@@ -213,8 +270,10 @@ git pull
 stow --no-folding -R .  # Restow to update symlinks
 ```
 
-New keys appear in `.config/dotfiles/personal.env.example` and
-`.config/hypr/sources_example/`; copy what you need into your local files.
+New keys appear in `.config/dotfiles/personal.env.example`, the
+`sources_specific_lua/*.lua.example` templates and
+`.config/waybar/optional-modules.jsonc.example`; copy what you need into your
+local files.
 
 ## Contributing
 

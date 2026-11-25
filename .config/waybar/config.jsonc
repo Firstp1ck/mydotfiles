@@ -1,290 +1,288 @@
-// -*- mode: jsonc -*-
 {
-    "layer": "top", // Waybar at top layer
-    "spacing": 10, // Gaps between modules
-    "modules-left": [
-        "custom/power",
-        "custom/menu",
-        "tray",
-        "hyprland/workspaces",
-        "hyprland/submap",
-        "custom/clipboard"
-    ],
-    "modules-right": [
-        "wlr/taskbar",
-        "custom/weather",
-        "pulseaudio",
-        "custom/brightness",
-        "network",
-        "power-profiles-daemon",
-        "temperature",
-        "keyboard-state",
-        "custom/razerbattery",
-        "battery",
-        "bluetooth",
-        "custom/updates",
-        "custom/notification",
-        "clock"
-        // Unused Modules
-        // "idle_inhibitor",
-        // "cpu",
-        // "memory",
-    ],
-    
-    // Modules configuration
-    "keyboard-state": {
-        "numlock": true,
-        "capslock": false,
-        "format": "{icon}{name}",
-        "format-icons": {
-            "locked": " ",
-            "unlocked": " "
-        }
-    },
-
-    "wlr/taskbar": {
-        "format": "{icon}",
-        "icon-size": 30,
-        "icon-theme": "Numix-Circle",
-        "tooltip-format": "{title}",
-        "on-click": "activate",
-        "on-click-middle": "close",
-        "ignore-list": [
-        "kitty",
-        "xwaylandvideobridge"
-        ],
-        "app_ids-mapping": {
-        "firefoxdeveloperedition": "firefox-developer-edition"
-        },
-        "rewrite": {
-            "Firefox Web Browser": "Firefox",
-            "Foot Server": "Terminal"
-        }
-    },
-
-    "hyprland/submap": {
-        "format": "<span style=\"italic\">{}</span>"
-    },
-
-    "tray": {
-        "icon-size": 21,
-        "spacing": 5,
-        "show-passive-items": true
-    },
-
-    "clock": {
-        "format": "{:%a %d %b %Y | %H:%M}",
-        "tooltip-format": "<big><tt><small>{calendar}</small></tt></big>",
-        "on-click": "~/.config/hypr/scripts/float_calendar.sh"
-    },
-
-    "temperature": {
-        "critical-threshold": 80,
-        "format": " {temperatureC}°C {icon}",
-        "format-icons": ["", "", ""],
-        "on-click": "psensor"
-    },
-
-    "battery": {
-        "states": {
-            "good": 80,
-            "warning": 30,
-            "critical": 15
-        },
-        "format": "{capacity}% {icon}",
-        "format-full": "{capacity}% {icon}",
-        "format-charging": "{capacity}% ",
-        "format-plugged": "{capacity}% ",
-        "format-alt": "{time} {icon}",
-        "format-icons": ["", "", "", "", ""]
-    },
-
-    "power-profiles-daemon": {
-      "format": "{icon}",
-      "tooltip-format": "Power profile: {profile}\nDriver: {driver}",
-      "tooltip": true,
-      "format-icons": {
-        "default": "",
-        "performance": " Max",
-        "balanced": " Mid",
-        "power-saver": " Low"
-        }
-    },
-
-    "network": {
-        "format-wifi": "{signalStrength}% ",
-        "format-ethernet": "Connected ",
-        "tooltip-format": "{ifname} via {gwaddr} ",
-        "format-linked": "{ifname} (No IP) ",
-        "format-disconnected": "Disconnected ⚠",
-        "format-alt": "{ifname}: {ipaddr}/{cidr}",
-        "on-click-right": "nm-connection-editor"
-    },
-
-    "pulseaudio": {
-        "on-click": "pavucontrol",
-        "format": "{volume}% {icon} {format_source}",
-        "format-bluetooth": "{volume}% {icon} {format_source}",
-        "format-bluetooth-muted": " {icon} {format_source}",
-        "format-muted": " {format_source}",
-        "format-source": "{volume}% ",
-        "format-source-muted": "",
-        "format-icons": {
-            "headphone": "",
-            "hands-free": "",
-            "headset": "",
-            "phone": "",
-            "portable": "",
-            "car": "",
-            "default": ["", "", ""]
-        }
-    },
-
-    "bluetooth": {
-        "format": "",
-        "format-off": "",
-        "format-on": "",
-        "format-connected": " {device_alias}",
-        "format-connected-battery": " {device_alias} {device_battery_percentage}%",
-        "tooltip": true,
-        "tooltip-format": "Controller: {controller_alias}\nAddress: {controller_address}\nStatus: {status}",
-        "tooltip-format-connected": "Controller: {controller_alias}\nAddress: {controller_address}\nConnected: {device_alias} ({device_address})\nBattery: {device_battery_percentage}%",
-        "on-click": "blueman-manager",
-        "on-click-right": "$HOME/.config/hypr/scripts/toggle_bluetooth.sh"
-    },
-
-    "custom/weather": {
-        "format": "{}",
-        "format-alt": "{alt}:{}",
-        "format-alt-click": "click",
-        "interval": 3600,
-        "return-type": "json",
-        "exec": "bash -c '. ~/.local/scripts/lib/personal_env.sh && load_personal_env && exec ~/.config/waybar/scripts/weather.py'",
-        "tooltip": true,
-        "on-click": "$HOME/.config/waybar/scripts/weather.sh"
-    },
-
-    "custom/brightness": {
-    "exec": "$HOME/.config/waybar/scripts/brightness.sh get",
-    "interval": 1,
-    "format": " {}%",
-    "on-scroll-down": "$HOME/.config/waybar/scripts/brightness.sh -10",
-    "on-scroll-up": "$HOME/.config/waybar/scripts/brightness.sh +10",
-    "menu": "on-click-right",
-    "menu-file": "$HOME/.config/waybar/brightness_menu.xml",
-    "menu-actions": {
-        "set-to-100": "$HOME/.config/waybar/scripts/brightness.sh 100",
-        "set-to-75": "$HOME/.config/waybar/scripts/brightness.sh 75",
-        "set-to-50": "$HOME/.config/waybar/scripts/brightness.sh 50",
-        "set-to-25": "$HOME/.config/waybar/scripts/brightness.sh 25",
-        "set-to-10": "$HOME/.config/waybar/scripts/brightness.sh 10"
-        }
-    },
-
-    "custom/updates": {
-        "format": "{}{icon}",
-        "return-type": "json",
-        "format-icons": {
-            "has-updates": " 󱍷",
-            "updated": ""
-        },
-        "exec-if": "which waybar-module-pacman-updates",
-        "exec": "waybar-module-pacman-updates --no-zero-output --interval-seconds 60 --network-interval-seconds 60 --tooltip-align-columns monospace",
-        "menu": "on-click-right",
-        "menu-file": "~/.config/waybar/update_menu.xml",
-        "menu-actions": {
-            "update": "kitty --hold sh -c 'if command -v yay >/dev/null; then yay -Syu; else sudo pacman -Syu; fi'"
-        }
-    },
-
-    "custom/notification": {
-        "tooltip": false,
-        "format": "{} {icon}",
-        "format-icons": {
-          "notification": "<span foreground='red'><sup></sup></span>",
-          "none": "",
-          "dnd-notification": "<span foreground='red'><sup></sup></span>",
-          "dnd-none": "",
-          "inhibited-notification": "<span foreground='red'><sup></sup></span>",
-          "inhibited-none": "",
-          "dnd-inhibited-notification": "<span foreground='red'><sup></sup></span>",
-          "dnd-inhibited-none": ""
-        },
-        "return-type": "json",
-        "exec-if": "which swaync-client",
-        "exec": "swaync-client -swb",
-        "on-click": "sleep 0.1 && swaync-client -t -sw",
-        "on-click-right": "sleep 0.1 && swaync-client -d -sw",
-        "escape": true
-      },
-
-    "custom/power": {
-    "format": " ⏻ ",
-    "tooltip": false,
-    "on-click": "wlogout --protocol layer-shell",
-    "menu": "on-click-right",
-    "menu-file": "$HOME/.config/waybar/power_menu.xml", // Menu file in resources folder
-    "menu-actions": {
-        "shutdown": "shutdown",
-        "reboot": "reboot",
-        "suspend": "systemctl suspend",
-        "hibernate": "systemctl hibernate",
-        "logout": "hyprctl dispatch exit"
-        }
-    },
-
-    "custom/menu": {
-        "format": "{icon} Menu",
-        "format-icons": [""],
-        "tooltip": "Open Menu",
-        "on-click": "wofi --show drun --style ~/.config/wofi/menu.css",
-        "menu": "on-click-right",
-        "menu-file": "$HOME/.config/waybar/options_menu.xml",
-        "menu-actions": {
-            "keybinds": "~/.config/waybar/scripts/keybinds.py",
-            "drun": "wofi --show drun --style ~/.config/wofi/menu.css",
-            "open_keybinds": "kitty nvim ~/.config/hypr/sources/keybindings.conf",
-            "snapshot": "$HOME/.config/waybar/scripts/snapshot.sh"
-        }
-    },
-
-    "custom/razerbattery": {
-        "exec-if": "$HOME/.config/waybar/scripts/check_razer.sh",
-        "exec": "$HOME/.config/waybar/scripts/mouse_battery.sh",
-        "interval": 15,
-        "return-type": "text",
-        "tooltip": true,
-        "tooltip-format": "Razer Naga Pro V2\nBattery: {}"
-    },
-
-    "custom/clipboard": {
-        "format": "󰅌",
-        "exec": "wl-clipboard-history -p",
-        "interval": 5,
-        "on-click": "$HOME/.config/waybar/scripts/clipboard.sh"
+  "layer": "top",
+  "spacing": 6,
+  "reload_style_on_change": true,
+  "on-sigusr1": "toggle",
+  "on-sigusr2": "reload",
+  "modules-left": [
+    "custom/power",
+    "custom/menu",
+    "tray",
+    "hyprland/workspaces",
+    "hyprland/submap"
+  ],
+  "modules-right": [
+    "custom/weather",
+    "pulseaudio",
+    "backlight",
+    "custom/temperature",
+    "keyboard-state",
+    "custom/razerbattery",
+    "battery",
+    "network",
+    "bluetooth",
+    "custom/updates",
+    "custom/notification",
+    "clock"
+  ],
+  "keyboard-state": {
+    "numlock": true,
+    "capslock": false,
+    "format": "{icon}{name}",
+    "format-icons": {
+      "locked": "\uf023 ",
+      "unlocked": "\uf09c "
     }
+  },
+  "wlr/taskbar": {
+    "format": "{icon}",
+    "icon-size": 30,
+    "icon-theme": "Numix-Circle",
+    "tooltip-format": "{title}",
+    "on-click": "activate",
+    "on-click-middle": "close",
+    "ignore-list": [
+      "kitty",
+      "xwaylandvideobridge",
+      "org.pulseaudio.pavucontrol",
+      "kitty-dropterm"
+    ],
+    "app_ids-mapping": {
+      "firefoxdeveloperedition": "firefox-developer-edition"
+    },
+    "rewrite": {
+      "Firefox Web Browser": "Firefox",
+      "Foot Server": "Terminal"
+    }
+  },
+  "hyprland/submap": {
+    "format": "<span style=\"italic\">{}</span>"
+  },
+  "hyprland/workspaces": {
+    "format": "{id}",
+    "on-click": "activate",
+    "sort-by": "number",
+    "tooltips": {
+      "default": "Workspace {name}\nLeft click: switch \u2022 Scroll: previous/next"
+    }
+  },
+  "tray": {
+    "icon-size": 21,
+    "spacing": 5,
+    "show-passive-items": true
+  },
+  "clock": {
+    "format": "{:%a %d %b %Y | %H:%M}",
+    "tooltip-format": "<big><tt><small>{calendar}</small></tt></big>\n<small>Left click: open GNOME Calendar\nRight click: Calendar, Timer, Timestop</small>",
+    "on-click": "$HOME/.config/hypr/scripts/float_calendar.sh",
+    "menu": "on-click-right",
+    "menu-file": "$HOME/.config/waybar/clock_menu.xml",
+    "menu-actions": {
+      "calendar": "$HOME/.config/hypr/scripts/float_calendar.sh",
+      "timer": "$HOME/.config/waybar/scripts/launch_clock_tool.sh timer",
+      "timestop": "$HOME/.config/waybar/scripts/launch_clock_tool.sh stopwatch"
+    }
+  },
+  "custom/weather": {
+    "format": "{}",
+    "format-alt": "{alt}:{}",
+    "format-alt-click": "click",
+    "interval": 3600,
+    "return-type": "json",
+    "exec": "bash -c '. ~/.local/scripts/lib/personal_env.sh && load_personal_env && exec ~/.config/waybar/scripts/weather.py'",
+    "tooltip": true,
+    "on-click": "$HOME/.config/waybar/scripts/weather.sh",
+    "on-click-right": "$HOME/.config/waybar/scripts/weather_tui.sh"
+  },
+  "custom/temperature": {
+    "exec": "$HOME/.config/waybar/scripts/temperature_status.sh",
+    "return-type": "json",
+    "interval": 2,
+    "tooltip": true,
+    "on-click": "bash -lc '$HOME/.config/waybar/scripts/sensor.sh'"
+  },
+  "battery": {
+    "states": {
+      "good": 80,
+      "warning": 30,
+      "critical": 15
+    },
+    "format": "{capacity}% {icon}",
+    "format-full": "{capacity}% {icon}",
+    "format-charging": "{capacity}% \uf5e7",
+    "format-plugged": "{capacity}% \uf1e6",
+    "format-alt": "{time} {icon}",
+    "tooltip-format": "Battery: {capacity}%\nStatus: {timeTo}\nPower: {power} W\nLeft click: show time remaining",
+    "format-icons": [
+      "\uf244",
+      "\uf243",
+      "\uf242",
+      "\uf241",
+      "\uf240"
+    ]
+  },
+  "power-profiles-daemon": {
+    "format": "{icon}",
+    "tooltip-format": "Power profile: {profile}\nDriver: {driver}",
+    "tooltip": true,
+    "format-icons": {
+      "default": "\uf0e7",
+      "performance": "\uf0e7 Max",
+      "balanced": "\uf24e Mid",
+      "power-saver": "\uf06c Low"
+    }
+  },
+  "pulseaudio": {
+    "on-click": "$HOME/.config/waybar/scripts/audio_control.sh",
+    "on-click-right": "$HOME/.config/waybar/scripts/alsamixer.sh",
+    "tooltip-format": "Output: {desc}\nVolume: {volume}%\nMicrophone: {source_volume}%\nScroll: volume \u2022 Left click: volume control \u2022 Right click: ALSA mixer",
+    "format": "{volume}% {icon} {format_source}",
+    "format-bluetooth": "{volume}% {icon}\uf294 {format_source}",
+    "format-bluetooth-muted": "\uf6a9 {icon}\uf294 {format_source}",
+    "format-muted": "\uf6a9 {format_source}",
+    "format-source": "{volume}% \uf130",
+    "format-source-muted": "\uf131",
+    "format-icons": {
+      "headphone": "\uf025",
+      "hands-free": "\uf590",
+      "headset": "\uf590",
+      "phone": "\uf095",
+      "portable": "\uf095",
+      "car": "\uf1b9",
+      "default": [
+        "\uf026",
+        "\uf027",
+        "\uf028"
+      ]
+    }
+  },
+  "bluetooth": {
+    "format": "\uf293",
+    "format-off": "\uf294",
+    "format-on": "\uf293",
+    "format-no-controller": "Bluetooth unavailable",
+    "format-connected": "\uf293 {device_alias}",
+    "format-connected-battery": "\uf293 {device_alias} {device_battery_percentage}%",
+    "tooltip": true,
+    "tooltip-format": "Bluetooth: {status}\nLeft click: devices \u2022 Right click: power",
+    "tooltip-format-connected": "Connected: {device_alias}\nDevices: {num_connections}\nLeft click: devices \u2022 Right click: power",
+    "tooltip-format-connected-battery": "Connected: {device_alias}\nBattery: {device_battery_percentage}%\nLeft click: devices \u2022 Right click: power",
+    "tooltip-format-off": "Bluetooth is off\nRight click: turn on",
+    "tooltip-format-no-controller": "No Bluetooth controller found",
+    "on-click": "$HOME/.config/waybar/scripts/bluetooth_manager.sh",
+    "on-click-right": "$HOME/.config/hypr/scripts/toggle_bluetooth.sh"
+  },
+  "network": {
+    "format-wifi": "{signalStrength}% \uf1eb",
+    "format-ethernet": "\udb81\udd9f",
+    "format-linked": "{ifname} (No IP) \uf796",
+    "format-disconnected": "Disconnected \u26a0",
+    "format-disabled": "Wi-Fi off",
+    "tooltip-format": "Network: {ifname}\nAddress: {ipaddr}\nGateway: {gwaddr}\nLeft click: network picker \u2022 Right click: connection editor",
+    "tooltip-format-wifi": "Wi-Fi: {essid}\nSignal: {signalStrength}%\nAddress: {ipaddr}\nLeft click: network picker \u2022 Right click: connection editor",
+    "tooltip-format-ethernet": "Ethernet: {ifname}\nAddress: {ipaddr}\nGateway: {gwaddr}\nLeft click: network picker \u2022 Right click: connection editor",
+    "tooltip-format-disconnected": "Network disconnected\nLeft click: network picker \u2022 Right click: connection editor",
+    "tooltip-format-disabled": "Wi-Fi is disabled\nLeft click: network picker \u2022 Right click: connection editor",
+    "on-click-right": "bash -lc '$HOME/.config/waybar/scripts/network_settings.sh'",
+    "on-click": "bash -lc '$HOME/.config/waybar/scripts/network_picker.sh'"
+  },
+  "backlight": {
+    "format": "{icon} {percent}%",
+    "tooltip-format": "Brightness: {percent}%\nScroll: adjust \u2022 Right click: presets",
+    "format-icons": [
+      "\uf522",
+      "\uf51f",
+      "\uf519"
+    ],
+    "menu": "on-click-right",
+    "menu-file": "$HOME/.config/waybar/backlight_menu.xml",
+    "menu-actions": {
+      "set-to-100": "$HOME/.config/waybar/scripts/backlight.sh 100",
+      "set-to-75": "$HOME/.config/waybar/scripts/backlight.sh 75",
+      "set-to-50": "$HOME/.config/waybar/scripts/backlight.sh 50",
+      "set-to-25": "$HOME/.config/waybar/scripts/backlight.sh 25",
+      "set-to-10": "$HOME/.config/waybar/scripts/backlight.sh 10"
+    }
+  },
+  "custom/updates": {
+    "format": "{text}{icon}",
+    "return-type": "json",
+    "format-icons": {
+      "has-updates": " \udb84\udf77",
+      "updated": "\uf058"
+    },
+    "exec-if": "which waybar-module-pacman-updates",
+    "exec": "$HOME/.config/waybar/scripts/updates_status.sh",
+    "on-click": "$HOME/.config/waybar/scripts/confirm_system_update.sh",
+    "menu": "on-click-right",
+    "menu-file": "~/.config/waybar/update_menu.xml",
+    "menu-actions": {
+      "check": "$HOME/.config/waybar/scripts/launch_system_update.sh --check",
+      "update": "$HOME/.config/waybar/scripts/launch_system_update.sh",
+      "update-no-aur": "$HOME/.config/waybar/scripts/launch_system_update.sh --without-aur",
+      "firmware": "$HOME/.config/waybar/scripts/launch_system_update.sh --firmware",
+      "review-pacnew": "$HOME/.config/waybar/scripts/launch_system_update.sh --review-pacnew",
+      "clean-cache": "$HOME/.config/waybar/scripts/launch_system_update.sh --clean-cache",
+      "show-log": "$HOME/.config/waybar/scripts/launch_system_update.sh --show-log"
+    }
+  },
+  "custom/notification": {
+    "format": "{text} {icon}",
+    "format-icons": {
+      "notification": "\uf0a2<span foreground='red'><sup>\uf444</sup></span>",
+      "none": "\uf0a2",
+      "dnd-notification": "\uf1f7<span foreground='red'><sup>\uf444</sup></span>",
+      "dnd-none": "\uf1f7",
+      "inhibited-notification": "\uf0a2<span foreground='red'><sup>\uf444</sup></span>",
+      "inhibited-none": "\uf0a2",
+      "dnd-inhibited-notification": "\uf1f7<span foreground='red'><sup>\uf444</sup></span>",
+      "dnd-inhibited-none": "\uf1f7"
+    },
+    "return-type": "json",
+    "exec-if": "which swaync-client",
+    "exec": "$HOME/.config/waybar/scripts/notification_status.sh",
+    "on-click": "sleep 0.1 && swaync-client -t -sw",
+    "on-click-right": "sleep 0.1 && swaync-client -d -sw",
+    "escape": true
+  },
+  "custom/power": {
+    "format": " \u23fb ",
+    "tooltip": true,
+    "tooltip-format": "Left click: power screen\nRight click: quick actions",
+    "on-click": "$HOME/.config/waybar/scripts/launch_power_screen.sh",
+    "menu": "on-click-right",
+    "menu-file": "$HOME/.config/waybar/power_menu.xml",
+    "menu-actions": {
+      "shutdown": "~/.config/waybar/scripts/power_action.sh shutdown",
+      "reboot": "~/.config/waybar/scripts/power_action.sh reboot",
+      "suspend": "~/.config/waybar/scripts/power_action.sh suspend",
+      "hibernate": "~/.config/waybar/scripts/power_action.sh hibernate",
+      "logout": "~/.config/waybar/scripts/power_action.sh logout"
+    }
+  },
+  "custom/menu": {
+    "format": "{icon} Menu",
+    "format-icons": [
+      "\uf313"
+    ],
+    "tooltip": true,
+    "tooltip-format": "Left click: apps, files, web, math and conversions\nRight click: tools and keybinds",
+    "on-click": "$HOME/.config/hypr/scripts/wofi_launcher.py",
+    "menu": "on-click-right",
+    "menu-file": "$HOME/.config/waybar/options_menu.xml",
+    "menu-actions": {
+      "keybinds": "$HOME/.config/waybar/scripts/keybinds.py",
+      "drun": "$HOME/.config/hypr/scripts/wofi_launcher.py",
+      "open_keybinds": "kitty -t Keybinds -e nvim \"$HOME/.config/hypr/sources_lua/keybindings.lua\"",
+      "snapshot": "$HOME/.config/waybar/scripts/snapshot.sh"
+    }
+  },
+  "custom/razerbattery": {
+    "exec-if": "$HOME/.config/waybar/scripts/check_razer.sh",
+    "exec": "$HOME/.config/waybar/scripts/mouse_battery.sh",
+    "interval": 15,
+    "return-type": "text",
+    "tooltip": true,
+    "tooltip-format": "Wireless mouse\nBattery: {}"
+  }
 }
-
-// Unused Modules
-    // Shows the window title in the taskbar
-    // "hyprland/window": {
-    // "separate-outputs": true
-    // },
-
-    // Shows Idle Inhibitor Icon
-    // "idle_inhibitor": {
-    //     "format": "{icon}",
-    //     "format-icons": {
-    //         "activated": "",
-    //         "deactivated": ""
-    //     }
-    // },
-
-    // Shows CPU and Memory Usage
-    // "cpu": {
-    //     "format": "{usage}% ",
-    //     "tooltip": true
-    // },
-    // "memory": {
-    //     "format": "{}% "
-    // },

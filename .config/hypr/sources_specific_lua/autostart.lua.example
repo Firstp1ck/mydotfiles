@@ -1,0 +1,36 @@
+-- Copy to autostart.lua in this directory (untracked) for per-machine
+-- starts. Keep only the lines for tools you have installed and configured.
+local vars = rawget(_G, "HYPR_VARS") or {}
+local hyprscripts = vars.hyprscripts or "~/.config/hypr/scripts"
+
+hl.on("hyprland.start", function()
+    -- Messaging on workspace 4
+    -- hl.exec_cmd("[workspace 4 silent] " .. (vars.voice or "discord"))
+    -- hl.exec_cmd("[workspace 4 silent] Telegram")
+    -- hl.exec_cmd("[workspace 4 silent] " .. (vars.whatsapp or "wasistlos"))
+
+    -- Games on workspace 6
+    -- hl.exec_cmd("[workspace 6 silent] " .. hyprscripts .. "/launch_steam_fix.sh")
+
+    -- GPU Screen Recorder replay buffer (REPLAY_* keys in personal.env)
+    -- hl.exec_cmd(hyprscripts .. "/save_replay.sh")
+
+    -- Tor client (needs the tor package and a configured torrc)
+    -- hl.exec_cmd(hyprscripts .. "/tor_connection.sh")
+
+    -- AMD GPU monitoring and clock cap (RADEONTOP_BUS / GPU_SYSFS_PATH)
+    -- hl.exec_cmd(hyprscripts .. "/radeontop_logger.sh")
+
+    -- Drive health and Btrfs space notifications
+    -- hl.exec_cmd(hyprscripts .. "/check_ssd.sh --non-interactive")
+    -- hl.exec_cmd(hyprscripts .. "/check_btrfs_space.sh")
+
+    -- AUR status monitor
+    -- hl.exec_cmd(hyprscripts .. "/Start_aur_monitor.sh")
+
+    -- Hue lights follow the screen colour (HUE_MONITOR / HUE_LIGHTS)
+    -- hl.exec_cmd(hyprscripts .. "/hue_sync_monitor.sh")
+
+    -- Waybar voice launcher (see .config/waybar/optional-modules.jsonc.example)
+    -- hl.exec_cmd((vars.wayscripts or "~/.config/waybar/scripts") .. "/chatgpt_wake.sh start")
+end)

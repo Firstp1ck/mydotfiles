@@ -1,0 +1,14 @@
+# Copy to ~/.local/share/applications/ and set Exec to your network check
+# script (on PATH or an absolute path). No such script ships with these
+# dotfiles.
+[Desktop Entry]
+Type=Application
+Name=Network Check
+GenericName=Checks network settings
+Comment=Checks network settings
+Exec=kitty --hold --title "Network Check" -e Start_network_check.sh
+TryExec=kitty
+Icon=preferences-system-network-iscsi
+Terminal=false
+StartupNotify=true
+Categories=Network;

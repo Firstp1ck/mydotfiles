@@ -1,46 +1,48 @@
 #!/usr/bin/env bash
+# Start Steam exactly once. Steam's bootstrap takes ~30 s before the real
+# `steam` binary exists, so a short check-and-retry loop used to spawn three
+# clients that then fought over the CEF profile lock ("steamwebhelper
+# reagiert nicht"). We launch once and wait for the binary instead.
 
-# Set up logging
 LOG_FILE="$HOME/.local/share/steam_launch.log"
-TIMESTAMP() {
-    date "+%Y-%m-%d %H:%M:%S"
-}
+WAIT_SECONDS=120
 
 log_message() {
-    echo "[$(TIMESTAMP)] $1" >> "$LOG_FILE"
+    echo "[$(date "+%Y-%m-%d %H:%M:%S")] $1" >> "$LOG_FILE"
 }
-
-# Create log file if it doesn't exist
-touch "$LOG_FILE"
 
 is_steam_running() {
     pgrep -x steam >/dev/null
 }
 
-max_attempts=3
-attempt=1
+# /usr/bin/steam execs /usr/lib/steam/steam (bin_steam.sh), which runs
+# ~/.local/share/Steam/steam.sh to bootstrap the runtime before the real
+# binary exists. While either shell script runs, Steam is "starting".
+is_steam_starting() {
+    pgrep -f '^(/usr/bin/|/bin/)?(ba)?sh (/usr/lib/steam/(bin_)?steam|.*/Steam/steam\.sh)' >/dev/null
+}
 
-log_message "Starting Steam launch attempt"
+touch "$LOG_FILE"
 
-while [ $attempt -le $max_attempts ]; do
-    if ! is_steam_running; then
-        log_message "Attempt $attempt: Steam not running, launching..."
-        gtk-launch steam.desktop
-        sleep 2  # Give Steam time to start
-        
-        if is_steam_running; then
-            log_message "Attempt $attempt: Steam successfully launched"
-            exit 0
-        else
-            log_message "Attempt $attempt: Steam failed to start"
-        fi
-    else
-        log_message "Steam already running"
+if is_steam_running; then
+    log_message "Steam already running"
+    exit 0
+fi
+if is_steam_starting; then
+    log_message "Steam bootstrap already in progress, not launching again"
+    exit 0
+fi
+
+log_message "Launching Steam"
+gtk-launch steam.desktop
+
+for ((i = 0; i < WAIT_SECONDS; i++)); do
+    if is_steam_running; then
+        log_message "Steam running after ${i}s"
         exit 0
     fi
-    attempt=$((attempt + 1))
+    sleep 1
 done
 
-# If we get here, Steam failed to start after all attempts
-log_message "Failed to launch Steam after $max_attempts attempts"
+log_message "Steam did not appear within ${WAIT_SECONDS}s"
 exit 1

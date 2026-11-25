@@ -1,0 +1,10 @@
+-- Copy to app_variables.lua in this directory (untracked). It runs after
+-- sources_lua/app_variables.lua, so change only the entries you need.
+local vars = _G.HYPR_VARS
+
+-- Input device name from `hyprctl devices`. Enables the per-device rule in
+-- sources_lua/input.lua and the input-remapper autoload at startup.
+-- vars.mouse = "Vendor Mouse Name"
+
+-- vars.browser = "firefox"
+-- vars.editor = "code"

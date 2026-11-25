@@ -1,23 +1,20 @@
 #!/usr/bin/env bash
+set -euo pipefail
 
-# Kill existing process to prevent duplicates
-pkill -x hyprsunset
+state_file="${XDG_RUNTIME_DIR:-/tmp}/hyprsunset-warm-mode.state"
 
-# Check current screen shader state
-if hyprctl getoption decoration:screen_shader | grep -q "\./hyprsunset"; then
-    # Switch to 6000K (daylight)
-    hyprsunset -t 6000 &
-    notify-send "Daylight Mode (6000K)"
-else
-    # Switch to 4000K (warm)
-    hyprsunset -t 4000 &
-    notify-send "Warm Mode (4000K)"
+# Ensure the hyprsunset IPC daemon is running.
+if ! pgrep -x hyprsunset >/dev/null; then
+    hyprsunset >/dev/null 2>&1 &
+    sleep 0.2
 fi
-#!/bin/bash
-current_temp=$(hyprctl hyprsunset | grep 'Temperature:' | awk '{print $2}')
 
-if [ "$current_temp" -ge 6500 ]; then
-    hyprctl hyprsunset temperature 4000
+if [[ -f "$state_file" ]]; then
+    hyprctl hyprsunset identity
+    rm -f "$state_file"
+    notify-send "Default Color Mode"
 else
-    hyprctl hyprsunset temperature 6500
+    hyprctl hyprsunset temperature 4000
+    : > "$state_file"
+    notify-send "Warm Mode (4000K)"
 fi

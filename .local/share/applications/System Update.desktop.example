@@ -1,0 +1,14 @@
+# Copy to ~/.local/share/applications/ and set Exec to the update command you
+# use; the default runs a fish function or alias named `update`, which these
+# dotfiles do not ship.
+[Desktop Entry]
+Type=Application
+Name=System Update
+Comment=Run the system update in Kitty
+Exec=kitty --hold --title "System Update" -e fish -ic update
+TryExec=kitty
+Icon=system-software-update
+Terminal=false
+StartupNotify=false
+Categories=System;
+Keywords=update;upgrade;packages;

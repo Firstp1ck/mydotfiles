@@ -1,0 +1,14 @@
+# Copy to ~/.local/share/applications/ once a Pi-hole check script named
+# Start_pihole_check.sh is on PATH. No such script ships with these dotfiles.
+[Desktop Entry]
+Type=Application
+Name=Pihole Check
+GenericName=Check Pi-hole blocking
+Comment=Check Pi-hole DNS and ad blocking in Kitty
+Exec=kitty --hold --title "Pihole Check" -e Start_pihole_check.sh
+TryExec=kitty
+Icon=pihole
+Terminal=false
+StartupNotify=false
+Categories=Network;
+Keywords=pihole;pi-hole;dns;adblock;

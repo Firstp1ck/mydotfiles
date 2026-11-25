@@ -37,10 +37,10 @@ fastfetch --config hyde/*.jsonc
       "keyColor": "red",
     },
     {
-      "type": "packages",
+      "type": "command",
       "key": "  󰏗 Packages",
-      "format": "{1} (pacman: {2})",
       "keyColor": "green",
+      "text": "counts=$(fastfetch --config none --structure Packages --format json 2>/dev/null | jq -r '.[0].result | \"\\(.all) \\(.pacman)\"'); set -- $counts; foreign=$(pacman -Qmq 2>/dev/null | wc -l); printf '%s (official: %s, AUR/foreign: %s, other managers: %s)' \"$1\" \"$(($2 - foreign))\" \"$foreign\" \"$(($1 - $2))\"",
     },
     {
       "type": "terminal",

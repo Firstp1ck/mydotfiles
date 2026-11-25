@@ -1,0 +1,16 @@
+--- a/src/modules/sni/item.cpp
++++ b/src/modules/sni/item.cpp
+@@ -469,7 +469,12 @@ bool Item::handleClick(GdkEventButton* const& ev) {
+        Glib::Variant<int>::create(ev->y_root + bar_.y_global)});
+   if ((ev->button == 1 && item_is_menu) || ev->button == 3) {
+     makeMenu();
+-    if (gtk_menu != nullptr) {
++    // Wine can advertise /NO_DBUSMENU without serving a menu layout.
++    // Backport the upstream layout check so native ContextMenu is used instead.
++    DbusmenuGtkClient* client =
++        dbus_menu ? dbusmenu_gtkmenu_get_client(dbus_menu) : nullptr;
++    if (gtk_menu != nullptr && client != nullptr &&
++        dbusmenu_client_get_root(DBUSMENU_CLIENT(client)) != nullptr) {
+ #if GTK_CHECK_VERSION(3, 22, 0)
+       gtk_menu->popup_at_pointer(reinterpret_cast<GdkEvent*>(ev));
+ #else

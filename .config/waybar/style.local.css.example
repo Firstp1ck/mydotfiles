@@ -1,0 +1,5 @@
+/* Copy to ~/.config/waybar/style.local.css (untracked). waybar_launch.sh
+   passes it to Waybar instead of style.css when it exists, so optional package
+   styles are imported only on machines that have the package. */
+@import "/usr/lib/hyprwhspr/config/waybar/hyprwhspr-style.css";
+@import "style.css";

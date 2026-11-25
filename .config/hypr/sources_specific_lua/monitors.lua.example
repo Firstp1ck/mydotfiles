@@ -1,0 +1,20 @@
+-- Copy to monitors.lua in this directory (untracked) to pin outputs.
+-- List output names with `hyprctl monitors` and replace MONITOR_1/MONITOR_2.
+-- The wildcard rule in sources_lua/monitors.lua still covers other outputs.
+hl.monitor({
+    output = "MONITOR_1",
+    mode = "preferred",
+    position = "auto",
+    scale = "auto",
+})
+
+hl.monitor({
+    output = "MONITOR_2",
+    mode = "preferred",
+    position = "auto-right",
+    scale = "auto",
+})
+
+-- Optional: open a workspace on a given output by default.
+-- hl.workspace_rule({ workspace = "1", monitor = "MONITOR_1", default = true })
+-- hl.workspace_rule({ workspace = "2", monitor = "MONITOR_2", default = true })

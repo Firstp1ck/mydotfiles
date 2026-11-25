@@ -1,0 +1,83 @@
+// Optional Waybar modules. Copy this file to ~/.config/waybar/config.local.jsonc
+// (untracked) and delete what you do not use. waybar_launch.sh merges it over
+// config.jsonc: each top-level key here replaces the same key in the base
+// config, so the module lists below are complete lists, not additions.
+{
+  "modules-left": [
+    "custom/power",
+    "custom/menu",
+    // LM Studio model switcher; needs the `lms` CLI. The model menu is
+    // generated into ~/.cache/waybar at launch, never into this checkout.
+    "custom/lmstudio",
+    "tray",
+    "hyprland/workspaces",
+    "hyprland/submap"
+  ],
+  "modules-right": [
+    "custom/weather",
+    // ChatGPT wake-word helper; see scripts/chatgpt_wake.sh for its setup.
+    "custom/chatgpt-wake",
+    // Dictation status from the hyprwhspr package.
+    "custom/hyprwhspr",
+    "pulseaudio",
+    "backlight",
+    "custom/temperature",
+    "keyboard-state",
+    "custom/razerbattery",
+    "battery",
+    "network",
+    // WireGuard toggle; set WAYBAR_VPN_IFACE in personal.env (see toggle_vpn.sh).
+    "custom/vpn",
+    "bluetooth",
+    "custom/updates",
+    "custom/notification",
+    "clock"
+  ],
+  "custom/lmstudio": {
+    "exec": "$HOME/.config/waybar/scripts/lmstudio_status.sh",
+    "interval": 10,
+    "return-type": "json",
+    "tooltip": true,
+    "escape": true,
+    "on-click": "$HOME/.config/waybar/scripts/lmstudio_eject_model.sh",
+    "menu": "on-click-right"
+  },
+  "custom/chatgpt-wake": {
+    "exec": "$HOME/.config/waybar/scripts/chatgpt_wake.sh status",
+    "return-type": "json",
+    "signal": 12,
+    "interval": 5,
+    "tooltip": true,
+    "escape": true,
+    "on-click": "$HOME/.config/waybar/scripts/chatgpt_wake.sh show",
+    "on-click-middle": "$HOME/.config/waybar/scripts/chatgpt_wake.sh toggle-voice",
+    "menu": "on-click-right",
+    "menu-file": "$HOME/.config/waybar/chatgpt_wake_menu.xml",
+    "menu-actions": {
+      "show": "$HOME/.config/waybar/scripts/chatgpt_wake.sh show",
+      "toggle-voice": "$HOME/.config/waybar/scripts/chatgpt_wake.sh toggle-voice",
+      "toggle-pause": "$HOME/.config/waybar/scripts/chatgpt_wake.sh toggle-pause",
+      "restart": "$HOME/.config/waybar/scripts/chatgpt_wake.sh restart",
+      "restart-debug": "$HOME/.config/waybar/scripts/chatgpt_wake.sh restart --debug",
+      "stop": "$HOME/.config/waybar/scripts/chatgpt_wake.sh stop",
+      "log-transcripts": "$HOME/.config/waybar/scripts/chatgpt_wake.sh log transcripts",
+      "log-wake": "$HOME/.config/waybar/scripts/chatgpt_wake.sh log wake",
+      "log-launcher": "$HOME/.config/waybar/scripts/chatgpt_wake.sh log launcher",
+      "toggle-backend": "$HOME/.config/waybar/scripts/chatgpt_wake.sh toggle-backend",
+      "login": "$HOME/.config/waybar/scripts/chatgpt_wake.sh login"
+    }
+  },
+  "custom/vpn": {
+    "exec": "$HOME/.config/waybar/scripts/vpn_status.sh",
+    "interval": 5,
+    "return-type": "json",
+    "tooltip": true,
+    "on-click": "$HOME/.config/waybar/scripts/vpn_toggle_wrapper.sh toggle",
+    "on-click-right": "$HOME/.config/waybar/scripts/vpn_toggle_wrapper.sh status"
+  },
+  // Waybar expands ~ in include paths. For the hyprwhspr styling, copy
+  // style.local.css.example to ~/.config/waybar/style.local.css as well.
+  "include": [
+    "~/.config/waybar/hyprwhspr-module.jsonc"
+  ]
+}

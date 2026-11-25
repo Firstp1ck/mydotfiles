@@ -1,5 +1,10 @@
 @define-color primary #96d8ff;
+@define-color text #cdd6f4;
+@define-color muted #a6adc8;
+@define-color warning #f9e2af;
+@define-color critical #ff7b92;
 @define-color background rgba(21, 18, 27, 0.8);
+@define-color hover-background rgba(18, 38, 70, 0.5);
 
 /* All Modules */
 * {
@@ -8,43 +13,84 @@
   font-size: 15px;
   background: rgba(21, 18, 27, 0);
 }
+
 window#waybar {
   color: @primary;
 }
+
 tooltip {
-  background: @background;
+  background: #11111b;
+  color: #cdd6f4;
   border-radius: 10px;
-  border-width: 10px;
+  border-width: 0.5px;
   border-style: solid;
-  border-color: #11111b;
+  border-color: @primary;
 }
+
+tooltip label {
+  color: #cdd6f4;
+  background: transparent;
+  padding: 6px 10px;
+}
+
+/* Dropdown menus */
+menu {
+  background: #11111b;
+  color: #cdd6f4;
+  border: 1px solid @primary;
+  border-radius: 10px;
+}
+
+menu menuitem,
+menu menuitem label {
+  background: transparent;
+  color: #cdd6f4;
+}
+
 menu menuitem:hover {
-  background-color: rgba(150, 216, 255, 0.1);
+  background-color: @hover-background;
   border-color: @primary;
 }
 
 /* Workspaces */
-#workspaces button {
-  color: #313244;
+#workspaces {
+  background: @background;
+  font-family: "JetBrainsMono Nerd Font";
+  opacity: 1.0;
+  padding: 2px 4px;
+  margin: 0;
+  margin-top: 4px;
+  border: 0.75px solid @primary;
+  border-radius: 10px;
 }
+
+#workspaces button {
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  padding: 4px 8px;
+  margin: 0;
+  min-height: 0;
+  color: #a6adc8;
+}
+
 #workspaces button.active {
+  background: rgba(150, 216, 255, 0.12);
   color: @primary;
 }
+
 #workspaces button.urgent {
   color: #11111b;
-  background: #a6e3a1;
-  border-radius: 10px;
+  background: @warning;
 }
+
 #workspaces button:hover {
-  background: #010116;
+  background: @hover-background;
   color: #cdd6f4;
-  border-color: @primary;
-  border-radius: 10px;
 }
 
 /* Bar modules */
 #window,
-#workspaces,
 #custom-clipboard,
 #menu,
 #submap,
@@ -57,9 +103,13 @@ menu menuitem:hover {
 #cpu,
 #memory,
 #temperature,
+#custom-temperature,
 #keyboard-state,
 #clock,
+#language,
+#custom-input-method,
 #tray,
+#backlight,
 #custom-brightness,
 #custom-updates,
 #custom-notification,
@@ -67,110 +117,240 @@ menu menuitem:hover {
 #custom-weather,
 #custom-menu,
 #custom-razerbattery,
+#custom-vpn,
+#custom-lmstudio,
+#custom-chatgpt-wake,
+#custom-hyprwhspr,
 #wlr-taskbar {
   background: @background;
   font-family: "JetBrainsMono Nerd Font";
   opacity: 1.0;
-  padding: 0px 10px;
+  padding: 6px 10px;
   margin: 0px 0px;
-  margin-top: 5px;
-  border: 0.5px solid @primary;
+  margin-top: 4px;
+  border: 0.75px solid @primary;
   border-radius: 10px;
 }
 
 /* Individual modules */
+#custom-chatgpt-wake.listening {
+  color: @primary;
+}
+
+#custom-chatgpt-wake.loading,
+#custom-chatgpt-wake.paused {
+  color: @warning;
+  border-color: @warning;
+}
+
+#custom-chatgpt-wake.session {
+  color: #a6e3a1;
+  border-color: #a6e3a1;
+}
+
+#custom-chatgpt-wake.error {
+  color: @critical;
+  border-color: @critical;
+}
+
+#custom-chatgpt-wake.stopped {
+  color: @muted;
+  border-color: @muted;
+}
+
 #submap {
   background-color: rgba(10, 10, 10, 0.8);
-  color: rgba(152, 239, 106, 1);
+  color: @primary;
 }
-menu {
+
+#menu {
   background-color: @background;
   border: 1px solid @primary;
   border-radius: 10px;
 }
+
 #battery {
-  color: #a8ff96;
+  color: @primary;
   padding-right: 15px;
 }
-#power-profiles-daemon.performance { 
-  color: @primary; 
+
+#battery.warning {
+  color: @warning;
+  border-color: @warning;
+  background-color: rgba(249, 226, 175, 0.5);
 }
-#power-profiles-daemon.balanced { 
-  color: #9ca6ff; 
+
+#battery.critical {
+  color: @critical;
+  border-color: @critical;
+  background-color: rgba(255, 88, 116, 0.5);
 }
-#power-profiles-daemon.power-saver { 
-  color: #9a7eff; 
+
+#power-profiles-daemon.performance,
+#power-profiles-daemon.balanced,
+#power-profiles-daemon.power-saver {
+  color: @primary;
 }
-#temperature.critical {
-   color: #ff5874; 
+
+#temperature.critical,
+#custom-temperature.critical {
+  color: #11111b;
+  border-color: @critical;
+  background-color: @critical;
 }
+
 #clock {
+  margin-right: 0px;
+}
+
+#language {
+  margin-left: 0px;
   margin-right: 5px;
 }
+
+#custom-input-method {
+  margin-left: 0px;
+  margin-right: 5px;
+}
+
 #custom-clipboard {
   padding-left: 11px;
   padding-right: 12px;
 }
+
 #custom-updates {
   padding-right: 15px;
 }
+
 #custom-notification {
   font-family: "NotoSansMono Nerd Font";
   font-size: 16px;
   padding-right: 15px;
 }
+
 #custom-power {
   margin-left: 5px;
   padding-left: 5px;
 }
-#custom-razerbattery {
-    padding-right: 0px;
+
+#network {
+  padding-right: 14px;
+}
+
+#custom-vpn {
+  padding-right: 14px;
+}
+
+#custom-vpn.vpn-up,
+#custom-vpn.vpn-down,
+#network.linked,
+#network.disconnected,
+#network.disabled,
+#bluetooth.connected,
+#bluetooth.off,
+#bluetooth.disabled,
+#bluetooth.no-controller,
+#keyboard-state label.locked {
+  color: @primary;
+}
+
+#pulseaudio.muted,
+#pulseaudio.sink-muted,
+#pulseaudio.source-muted {
+  color: @warning;
+  border-color: @warning;
+}
+
+#custom-power:hover,
+#custom-menu:hover,
+#custom-lmstudio:hover,
+#custom-chatgpt-wake:hover,
+#pulseaudio:hover,
+#backlight:hover,
+#custom-temperature:hover,
+#network:hover,
+#custom-vpn:hover,
+#bluetooth:hover,
+#custom-updates:hover,
+#custom-notification:hover,
+#clock:hover {
+  background-color: @hover-background;
+  border-color: #cdd6f4;
+}
+
+#custom-temperature.critical:hover {
+  color: @critical;
 }
 
 /* Not Used CSS Modues, defined with other Modules above */
 #tray {
-/* Add unique CSS Options */
+  /* Add unique CSS Options */
 }
-#workspaces {
-/* Add unique CSS Options */
-}
-#workspaces button.focused {
-/* Add unique CSS Options */
-}
+
 #custom-weather {
-/* Add unique CSS Options */
+  /* Add unique CSS Options */
 }
+
 #custom-menu {
-/* Add unique CSS Options */
+  /* Add unique CSS Options */
 }
+
 #keyboard-state {
-/* Add unique CSS Options */
+  /* Add unique CSS Options */
 }
-#temperature { 
-/* Add unique CSS Options */
+
+#temperature,
+#custom-temperature {
+  /* Add unique CSS Options */
 }
+
 #power-profiles-daemon {
-/* Add unique CSS Options */
+  /* Add unique CSS Options */
 }
+
 #pulseaudio,
 #pulseaudio.microphone {
-/* Add unique CSS Options */
+  /* Add unique CSS Options */
 }
+
 #custom-brightness {
-/* Add unique CSS Options */
+  /* Add unique CSS Options */
 }
-#network {
-/* Add unique CSS Options */
-}
+
 #bluetooth {
-/* Add unique CSS Options */
+  /* Add unique CSS Options */
 }
+
 #cpu {
-/* Add unique CSS Options */
+  /* Add unique CSS Options */
 }
+
 #memory {
-/* Add unique CSS Options */
+  /* Add unique CSS Options */
 }
+
 #idle_inhibitor {
-/* Add unique CSS Options */
+  /* Add unique CSS Options */
+}
+
+/* HyprWhspr states: keep the global Waybar module box styling above,
+   only change accent colors for state feedback. */
+#custom-hyprwhspr.ready,
+#custom-hyprwhspr.stopped {
+  color: @primary;
+  border-color: @primary;
+}
+
+#custom-hyprwhspr.recording {
+  color: @critical;
+  border-color: @critical;
+}
+
+#custom-hyprwhspr.error {
+  color: @warning;
+  border-color: @warning;
+}
+
+#custom-hyprwhspr:hover {
+  background-color: @hover-background;
 }

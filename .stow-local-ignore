@@ -30,6 +30,8 @@ _darcs
 ^/\.config/dotfiles/personal\.env
 ^/\.config/dotfiles/leak-patterns
 ^/\.config/hypr/sources
+^/\.config/hypr/sources_specific_lua
+^/\.config/waybar/(config\.local\.jsonc|style\.local\.css)
 
 # Runtime state
 .*\.log
@@ -40,6 +42,10 @@ _darcs
 ^/\.local/share/fish
 ^/\.config/discord
 ^/\.config/waybar/keybinds_favorites\.json
+^/\.config/waybar/(config\.generated\.jsonc|lmstudio_menu\.xml|lmstudio_menu_actions\.jsonc|lmstudio_models|temperature_hwmon_path)
+^/\.config/mpd/(database|log|state)
+^/\.config/chatgpt-voice
+^/\.local/share/chatgpt-voice
 ^/\.config/input-remapper-2/(config|xmodmap)\.json
 ^/\.local/share/calcurse
 ^/\.config/gh/hosts\.yml

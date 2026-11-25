@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<interface>
+  <object class="GtkMenu" id="menu">
+    <child>
+      <object class="GtkMenuItem" id="show">
+        <property name="label">Show / hide ChatGPT</property>
+      </object>
+    </child>
+    <child>
+      <object class="GtkMenuItem" id="toggle-voice">
+        <property name="label">Start / end voice chat</property>
+      </object>
+    </child>
+    <child>
+      <object class="GtkMenuItem" id="toggle-pause">
+        <property name="label">Pause / resume listening</property>
+      </object>
+    </child>
+    <child>
+      <object class="GtkSeparatorMenuItem" id="separator1"/>
+    </child>
+    <child>
+      <object class="GtkMenuItem" id="restart">
+        <property name="label">Start / restart daemon</property>
+      </object>
+    </child>
+    <child>
+      <object class="GtkMenuItem" id="restart-debug">
+        <property name="label">Restart daemon (debug)</property>
+      </object>
+    </child>
+    <child>
+      <object class="GtkMenuItem" id="stop">
+        <property name="label">Stop daemon</property>
+      </object>
+    </child>
+    <child>
+      <object class="GtkSeparatorMenuItem" id="separator2"/>
+    </child>
+    <child>
+      <object class="GtkMenuItem" id="log-transcripts">
+        <property name="label">Show transcripts.log</property>
+      </object>
+    </child>
+    <child>
+      <object class="GtkMenuItem" id="log-wake">
+        <property name="label">Show wake.log</property>
+      </object>
+    </child>
+    <child>
+      <object class="GtkMenuItem" id="log-launcher">
+        <property name="label">Show launcher.log</property>
+      </object>
+    </child>
+    <child>
+      <object class="GtkSeparatorMenuItem" id="separator3"/>
+    </child>
+    <child>
+      <object class="GtkMenuItem" id="toggle-backend">
+        <property name="label">Switch backend (web / API)</property>
+      </object>
+    </child>
+    <child>
+      <object class="GtkMenuItem" id="login">
+        <property name="label">Verify / sign in to ChatGPT</property>
+      </object>
+    </child>
+  </object>
+</interface>

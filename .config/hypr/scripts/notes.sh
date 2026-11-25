@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 
-# If not running inside kitty, re-exec in kitty (without --hold)
-if [ -z "$KITTY_WINDOW_ID" ]; then
-    exec kitty --title Notes bash "$0" "$@"
+# If not launched by this script inside Kitty, re-exec in Kitty.
+# Do not trust TERM here: Hyprland can inherit TERM=kitty while running from tty1.
+if [ -z "$INSIDE_KITTY" ]; then
+    exec env INSIDE_KITTY=1 kitty --title Notes bash "$0" "$@"
 fi
 
 # shellcheck source=/dev/null
@@ -10,7 +11,7 @@ fi
 load_personal_env
 
 notes_dir="${NOTES_DIR:-$HOME/Documents/Notes}"
-mkdir -p "$notes_dir"
+mkdir -p "$notes_dir" || exit 1
 
 # Ask if the user wants to create a new file
 read -rp "Do you want to create a new file? (Y/n) " choice
