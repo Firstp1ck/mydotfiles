@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "enabled": true,
+  "categories": {
+    "git": true,
+    "filesystem": true,
+    "docker": true,
+    "package": true,
+    "system": true,
+    "database": true,
+    "secrets": true
+  },
+  "protectedPaths": {
+    "write": true,
+    "edit": true
+  },
+  "contextLines": {
+    "before": 10,
+    "after": 10
+  },
+  "autoReview": {
+    "enabled": false
+  }
+}

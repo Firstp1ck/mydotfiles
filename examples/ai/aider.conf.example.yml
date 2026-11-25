@@ -1,0 +1,16 @@
+# =====================================================
+# aider.conf.example.yml - Aider configuration sample
+# Copy to ~/.aider.conf.yml or into a project as .aider.conf.yml.
+# Model and endpoint are machine-specific: set AIDER_MODEL and
+# OPENAI_API_BASE in ~/.config/dotfiles/personal.env or in the copy.
+# Limit the files Aider may edit with the project's own .aiderignore.
+# =====================================================
+
+# === Security Enforcement ===
+git: true                    # Require Git repository
+gitignore: true             # Respect .gitignore
+
+# === Output ===
+pretty: true
+dark-mode: true
+stream: true

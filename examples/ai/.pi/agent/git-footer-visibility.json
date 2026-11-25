@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "overrides": {
+    "all": {},
+    "native": {},
+    "webui": {
+      "cache": false,
+      "speed": true,
+      "cost": false
+    }
+  }
+}

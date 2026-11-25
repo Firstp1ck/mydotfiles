@@ -1,0 +1,18 @@
+{
+  "active": [
+    "bash",
+    "brave_search",
+    "edit",
+    "find",
+    "goal",
+    "goal_checkpoint",
+    "grep",
+    "ls",
+    "questionnaire",
+    "read",
+    "write"
+  ],
+  "inactive": [
+    "powershell"
+  ]
+}

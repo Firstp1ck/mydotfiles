@@ -21,6 +21,9 @@ _darcs
 
 # Repository tooling, not configuration
 ^/\.githooks
+# Opt-in AI tooling examples and repository guidance; never deployed.
+^/examples
+^/(AGENTS|CLAUDE)\.md
 ^/handoffs
 ^/\.stow_abs_symlinks_tmp
 
@@ -39,8 +42,8 @@ _darcs
 .*\.bak-.*
 .*\.orig
 \.DS_Store
-# Aider writes chat history and tag caches next to the tracked config.
-\.aider(?!\.conf\.yml$|ignore$).*
+# Aider config and runtime files (the sample lives in examples/ai/)
+\.aider.*
 ^/\.config/fish/fish_variables
 ^/\.local/share/fish
 ^/\.config/discord
@@ -63,7 +66,7 @@ _darcs
 \.env(\..*)?
 \.git-credentials
 \.?credentials\.json
-(auth|mcp-auth|mcp|mcp_config)\.json
+\.?(auth|mcp-auth|mcp|mcp_config)\.json
 .*\.(key|pem|jsonl)
 ^/\.ssh
 ^/\.gnupg

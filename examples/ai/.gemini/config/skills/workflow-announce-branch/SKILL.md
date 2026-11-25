@@ -1,0 +1,34 @@
+---
+name: workflow-announce-branch
+description: "Shared /announce-branch workflow. Build a publish-ready branch announcement from changes since the default branch and save it under dev/ANNOUNCEMENTS."
+---
+
+Use arguments from the invoking user message. Resolve positional arguments in order; ask only when required information cannot be inferred. This workflow grants no additional permissions.
+
+Create a branch announcement from the **current branch diff vs the repository default branch**.
+
+Do this first:
+1. Detect the default branch (`main`, `master`, or upstream default) and inspect commits and changed files against it.
+2. Group relevant changes into: Features, Fixes, Improvements, Chores, Refactors.
+3. Skip noise (formatting-only, lockfile-only, trivial renames) unless user-visible.
+
+Output constraints:
+- Max 800 characters total
+- User-friendly and non-technical wording
+- Only include changes that actually exist
+
+Save to:
+- `dev/ANNOUNCEMENTS/branch_announcement_content.md`
+
+Use exactly:
+```markdown
+## What's New
+
+- Feature: ...
+- Fix: ...
+- Improvement: ...
+- Chore: ...
+- Refactor: ...
+```
+
+If a category has no items, omit it.

@@ -15,6 +15,7 @@ My personal dotfiles for a Hyprland-based Linux desktop environment, featuring a
   - [Hyprland Lua Configuration](#hyprland-lua-configuration)
   - [Waybar Modules](#waybar-modules)
   - [Tools With Their Own Login](#tools-with-their-own-login)
+  - [Optional AI Tooling](#optional-ai-tooling)
   - [Monitor Setup](#monitor-setup)
   - [Wallpaper Configuration](#wallpaper-configuration)
   - [Log Locations](#log-locations)
@@ -114,7 +115,7 @@ stow --no-folding -n -v .   # dry run
 stow --no-folding .
 ```
 
-`.stow-local-ignore` keeps repository tooling, templates (`*.example`), local
+`.stow-local-ignore` keeps repository tooling, the `examples/` folder, templates (`*.example`), local
 settings and runtime state out of your home directory. It repeats Stow's
 built-in defaults (`.git`, `README*`, `LICENSE*`, ...) because a local list
 replaces them.
@@ -245,6 +246,17 @@ cp ~/.dotfiles/.config/yt-tui/config.jsonc.example ~/.config/yt-tui/config.jsonc
 cp ~/.dotfiles/.lmstudio/settings.json.example ~/.lmstudio/settings.json
 ```
 
+### Optional AI Tooling
+
+`examples/ai/` holds reviewed, opt-in files for AI coding agents: a shared
+agent policy with per-harness adapters, a T3 Code guide, agent roles,
+Git/PR/review workflows, vendored MIT skills, sample settings and empty MCP
+templates. Stow never links this folder, so a normal install leaves your agent
+setup untouched. See [examples/ai/README.md](examples/ai/README.md) for the
+contents and copy commands. The Aider sample moved there as
+`aider.conf.example.yml`; after updating, remove a dangling `~/.aider.conf.yml`
+link if `find ~ -maxdepth 1 -xtype l` lists one.
+
 ### Monitor Setup
 1. Check available monitors:
 ```bash
@@ -323,3 +335,9 @@ patterns themselves are never published.
 ## License
 
 This project is licensed under the GNU General Public License v3.0 - see the [LICENSE](LICENSE) file for details.
+
+Third-party files keep the license stored next to them: the tstack and Matt
+Pocock skills under `examples/ai/.config/agent-harmony/`, the unslop skill
+under `examples/ai/.claude/skills/unslop/`, the Pi-hole icon
+(`pihole.svg.LICENSE`) and the Waybar tray patch
+(`tray-native-context-menu.patch.LICENSE`).

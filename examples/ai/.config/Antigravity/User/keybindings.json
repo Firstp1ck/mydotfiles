@@ -1,0 +1,23 @@
+[{
+    "key": "ctrl+[Backquote]",
+    "command": "editor.action.commentLine",
+    "when": "editorTextFocus"
+},{
+    "key": "shift+[Backquote]",
+    "command": "editor.action.blockComment",
+    "when": "editorTextFocus"
+},
+{
+    "key": "shift+enter",
+    "command": "workbench.action.terminal.sendSequence",
+    "args": {
+        "text": "\\\r\n"
+    },
+    "when": "terminalFocus"
+},
+{
+    "key": "ctrl+shift+c",
+    "command": "-workbench.action.terminal.openNativeConsole",
+    "when": "!terminalFocus"
+}
+]

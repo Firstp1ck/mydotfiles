@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "preferences": {
+    "commit": {
+      "language": "en",
+      "scope": "auto",
+      "defaultVariant": "long"
+    },
+    "staging": "all",
+    "defaultEntry": "stage",
+    "verification": "none"
+  }
+}

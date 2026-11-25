@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "permissions": {
+    "write": true,
+    "shell": false,
+    "network": false
+  },
+  "shellAllowlist": [],
+  "networkAllowlist": [],
+  "verificationCommands": []
+}
