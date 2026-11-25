@@ -59,7 +59,11 @@ function aur-push --description 'makepkg --nobuild, update .SRCINFO, commit, pus
         end
     else
         # No master on the remote yet (new package): every local commit is outgoing.
-        set outgoing (command git log --oneline HEAD 2>/dev/null)
+        set outgoing (command git log --oneline HEAD)
+        if test $status -ne 0
+            printf "%s Cannot list local commits on HEAD\n" $FAIL >&2
+            return 1
+        end
     end
     if test (count $outgoing) -gt 0
         printf "%s Unpushed commits already on master; push or reset them first:\n" $FAIL >&2

@@ -77,6 +77,7 @@ run_self_test() {
     expect "Windows home path, forward slashes" 1 "C:/${users}/alice/AppData"
     expect "Git Bash home path" 1 "/c/${users}/alice/AppData"
     expect "POSIX home path" 1 "/${home}/alice/.config"
+    expect "home path extending the placeholder name" 1 "/${home}/user.smith/.config"
 
     if [ "$failures" -gt 0 ]; then
         echo "self-test: $failures case(s) failed" >&2
@@ -134,7 +135,7 @@ done
 # would otherwise report: this repository's own GitHub URL, btop's generated
 # disk-filter example, noreply addresses, systemd instance units, sample MACs
 # and placeholder home directories.
-allowed='github\.com/[A-Za-z0-9-]+/mydotfiles([^A-Za-z0-9_-]|$)|/home/user([^A-Za-z0-9_]|$)|([A-Za-z]:|/[A-Za-z])(/|(\\){1,2})Users(/|(\\){1,2})(<[^>]+>|user|username|%USERNAME%|Public|Default)([^A-Za-z0-9_.-]|$)|[A-Za-z0-9._%+-]+@users\.noreply\.github\.com|noreply@anthropic\.com|@[A-Za-z0-9_.-]+\.(service|socket|timer|target|path|mount)([^A-Za-z0-9]|$)|AA:BB:CC:DD:EE:FF|00:00:00:00:00:00|"/mnt/media:100 /:20 /boot:1"'
+allowed='github\.com/[A-Za-z0-9-]+/mydotfiles([^A-Za-z0-9_-]|$)|/home/user([^A-Za-z0-9_.-]|$)|([A-Za-z]:|/[A-Za-z])(/|(\\){1,2})Users(/|(\\){1,2})(<[^>]+>|user|username|%USERNAME%|Public|Default)([^A-Za-z0-9_.-]|$)|[A-Za-z0-9._%+-]+@users\.noreply\.github\.com|noreply@anthropic\.com|@[A-Za-z0-9_.-]+\.(service|socket|timer|target|path|mount)([^A-Za-z0-9]|$)|AA:BB:CC:DD:EE:FF|00:00:00:00:00:00|"/mnt/media:100 /:20 /boot:1"'
 
 add_literal_pattern() {
     local value="$1"
