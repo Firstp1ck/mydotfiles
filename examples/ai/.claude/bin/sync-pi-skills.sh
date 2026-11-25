@@ -10,7 +10,8 @@
 #   PI_SKILL_EXCLUDE   extra space-separated skill names to skip
 #
 # Links are absolute and point outside any dotfiles checkout, so the script never
-# writes into a repository.
+# writes into a repository. Its manifest lives in
+# ${XDG_STATE_HOME:-~/.local/state}/sync-pi-skills/.
 set -euo pipefail
 
 PI_SKILLS="${PI_SKILL_SOURCE:-$HOME/.pi/agent/skills}"
@@ -34,35 +35,59 @@ is_excluded() {
   return 1
 }
 
-# A target entry is owned by this script only when it is a symlink into the
-# resolved Pi skill source. Real directories and other links are never touched.
-owned_link() {
-  [[ -L "$1" ]] && [[ "$(readlink "$1")" == "$PI_SKILLS"/* ]]
+# The script owns only links it created itself. Each one is recorded in a
+# manifest as "<link path><TAB><exact target>", so links made by hand, even ones
+# that point into the Pi skill source, are never replaced or removed.
+STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/sync-pi-skills"
+MANIFEST="$STATE_DIR/manifest"
+mkdir -p "$STATE_DIR"
+touch "$MANIFEST"
+
+recorded_target() {
+  awk -F '	' -v l="$1" '$1 == l { print $2; exit }' "$MANIFEST"
 }
 
+owned_link() {
+  local want
+  want=$(recorded_target "$1")
+  [[ -n "$want" && -L "$1" && "$(readlink "$1")" == "$want" ]]
+}
+
+declare -A KEEP=()
 linked=0
 for dir in "$PI_SKILLS"/*/; do
   [[ -d "$dir" ]] || continue
   name=$(basename "$dir")
   [[ -f "$dir/SKILL.md" ]] || continue
   is_excluded "$name" && continue
-  if [[ -e "$TARGET/$name" || -L "$TARGET/$name" ]] && ! owned_link "$TARGET/$name"; then
-    echo "skip $name: $TARGET/$name exists and is not managed by this script" >&2
+  link="$TARGET/$name"
+  if [[ -e "$link" || -L "$link" ]] && ! owned_link "$link"; then
+    echo "skip $name: $link exists and was not created by this script" >&2
     continue
   fi
-  ln -sfn "$PI_SKILLS/$name" "$TARGET/$name"
+  ln -sfn "$PI_SKILLS/$name" "$link"
+  KEEP["$link"]="$PI_SKILLS/$name"
   linked=$((linked + 1))
 done
 
 removed=0
-# Remove owned links that are now excluded or whose Pi skill disappeared.
-for link in "$TARGET"/*; do
-  owned_link "$link" || continue
-  name=$(basename "$link")
-  if is_excluded "$name" || [[ ! -e "$link" ]]; then
+NEW_MANIFEST="$MANIFEST.new"
+: > "$NEW_MANIFEST"
+while IFS=$'	' read -r link want; do
+  [[ -n "$link" ]] || continue
+  if [[ -n "${KEEP[$link]+set}" ]]; then
+    continue
+  fi
+  # Recorded but not linked this run: the skill was excluded or removed.
+  if [[ -L "$link" && "$(readlink "$link")" == "$want" ]]; then
     rm -f "$link"
     removed=$((removed + 1))
   fi
+done < "$MANIFEST"
+for link in "${!KEEP[@]}"; do
+  printf '%s	%s
+' "$link" "${KEEP[$link]}" >> "$NEW_MANIFEST"
 done
+mv "$NEW_MANIFEST" "$MANIFEST"
 
 echo "linked=$linked removed_stale=$removed"

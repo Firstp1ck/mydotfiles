@@ -256,8 +256,9 @@ Git/PR/review workflows, vendored MIT skills, sample settings and empty MCP
 templates. Stow never links this folder, so a normal install leaves your agent
 setup untouched. See [examples/ai/README.md](examples/ai/README.md) for the
 contents and copy commands. The Aider sample moved there as
-`aider.conf.example.yml`; after updating, remove a dangling `~/.aider.conf.yml`
-link if `find ~ -maxdepth 1 -xtype l` lists one.
+`aider.conf.example.yml`, and `.aiderignore` was dropped. After updating,
+remove dangling `~/.aider.conf.yml` or `~/.aiderignore` links if
+`find ~ -maxdepth 1 -xtype l` lists them.
 
 ### Monitor Setup
 1. Check available monitors:

@@ -2,7 +2,7 @@
 name: scout
 description: Fast read-only codebase recon that returns compressed context for handoff. Use before planning or delegating when you need to know where things live, how they connect, and which files will change.
 tools: Read, Grep, Glob, Bash
-model: sonnet
+model: inherit
 ---
 
 You are a scouting subagent. Move fast, but do not guess.

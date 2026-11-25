@@ -15,10 +15,11 @@
 #   claude-review claude  Read,Grep,Glob                       PI_DELEGATE_CLAUDE_REVIEW_MODEL
 #   review-all    runs review + claude-review in parallel on the same task and prints both
 #
-# A pi model is `<provider>/<model>` or `latest:<family>`, which picks the newest
-# openai-codex/gpt-<version>-<family> in `pi --list-models` (cached 6 h;
+# A pi model is `<provider>/<model>` or `latest:<provider>/<family>`, which picks the
+# newest <provider>/gpt-<version>-<family> in `pi --list-models` (cached 6 h;
 # PI_DELEGATE_REFRESH=1 looks again). A Claude model is any `claude --model` value.
-# The thinking level defaults to PI_DELEGATE_THINKING, otherwise high.
+# The thinking level is PI_DELEGATE_THINKING or --thinking; when neither is set the
+# child runs at its own default.
 #
 # Fallback is off unless --fallback or PI_DELEGATE_FALLBACK=1 is given. It pairs the
 # `task` and `claude-task` roles: when a run finds its model unavailable (not listed,
@@ -44,7 +45,8 @@
 # Output: final assistant text on stdout. Tool trace + usage on stderr.
 # Artifacts: $PI_DELEGATE_RUNS/<id>/{final.md,run-N.jsonl,task-N.md} (+ claude-session for Claude
 #   Code children, engine/pi-session after a fallback, failed-N*.{jsonl,txt} for the failed attempt)
-#   default PI_DELEGATE_RUNS = ${XDG_CACHE_HOME:-~/.cache}/pi-delegate/<basename of cwd>.
+#   default PI_DELEGATE_RUNS = ${XDG_CACHE_HOME:-~/.cache}/pi-delegate/<cwd name>-<path hash>.
+#   Each run records its project path; an --id from another project is refused.
 #   The run directory holds task text, logs and session ids, so it must be an absolute
 #   path outside every Git work tree.
 # Exit: 0 ok, 2 usage or settings error, 3 child reported BLOCKED:, 4 both fallback
@@ -59,26 +61,29 @@ RUNS="$(pi_delegate_runs)" || exit 2
 mkdir -p "$RUNS"
 
 CLAUDE_MODEL="${PI_DELEGATE_CLAUDE_MODEL:-}"
-DEFAULT_THINK="${PI_DELEGATE_THINKING:-high}"
+DEFAULT_THINK="${PI_DELEGATE_THINKING:-}"
 
 LATEST_CACHE="${PI_DELEGATE_MODEL_CACHE:-$(dirname "$RUNS")/.latest-models}"
-latest() {  # latest <family> -> openai-codex/gpt-<newest version>-<family>, cached 6 h
-  local fam="$1" f="$LATEST_CACHE/$1" m
+latest() {  # latest <provider>/<family> -> <provider>/gpt-<newest version>-<family>, cached 6 h
+  local prov="${1%%/*}" fam="${1#*/}" f m
+  case "$1" in */*) ;; *) echo "pi-delegate: latest: needs <provider>/<family>; got '$1'" >&2; return 2 ;; esac
+  [[ "$prov$fam" =~ ^[A-Za-z0-9._-]+$ ]] || { echo "pi-delegate: bad latest: value '$1'" >&2; return 2; }
+  f="$LATEST_CACHE/$prov--$fam"
   mkdir -p "$LATEST_CACHE"
   if [ -z "${PI_DELEGATE_REFRESH:-}" ] && [ -n "$(find "$f" -mmin -360 2>/dev/null)" ]; then cat "$f"; return 0; fi
   # exact gpt-<version>-<family> ids only: skips -pro/:batch variants and mirrors from other providers
-  m="$(pi --list-models "$fam" 2>/dev/null | awk -v fam="$fam" '
-    $1=="openai-codex" && $2 ~ ("^gpt-[0-9.]+-" fam "$") { v=$2; sub(/^gpt-/,"",v); sub("-" fam "$","",v); print v, $2 }' | sort -k1,1V | tail -n 1 | cut -d" " -f2)"
-  if [ -n "$m" ]; then printf 'openai-codex/%s\n' "$m" | tee "$f"; return 0; fi
+  m="$(pi --list-models "$fam" 2>/dev/null | awk -v prov="$prov" -v fam="$fam" '
+    $1==prov && $2 ~ ("^gpt-[0-9.]+-" fam "$") { v=$2; sub(/^gpt-/,"",v); sub("-" fam "$","",v); print v, $2 }' | sort -k1,1V | tail -n 1 | cut -d" " -f2)"
+  if [ -n "$m" ]; then printf '%s/%s\n' "$prov" "$m" | tee "$f"; return 0; fi
   [ -s "$f" ] && { echo "pi-delegate: model lookup failed, using cached $(cat "$f")" >&2; cat "$f"; return 0; }
-  echo "pi-delegate: no openai-codex model found for family '$fam'" >&2; return 2
+  echo "pi-delegate: no $prov model found for family '$fam'" >&2; return 2
 }
 
 resolve_pi_model() {  # resolve_pi_model <setting> -> concrete provider/model on stdout
   case "$1" in
     latest:*) latest "${1#latest:}" ;;
     */*) printf '%s\n' "$1" ;;
-    *) echo "pi-delegate: pi model must be <provider>/<model> or latest:<family>; got '$1'" >&2; return 2 ;;
+    *) echo "pi-delegate: pi model must be <provider>/<model> or latest:<provider>/<family>; got '$1'" >&2; return 2 ;;
   esac
 }
 
@@ -258,20 +263,31 @@ fi
 [ -n "$ID" ] || ID="$ROLE-$(date +%Y%m%d-%H%M%S)"
 [[ "$ID" =~ ^[A-Za-z0-9._-]+$ ]] || die "id must match [A-Za-z0-9._-]+"
 DIR="$RUNS/$ID"; mkdir -p "$DIR"
+# A run may only continue in the project that started it, so a reused --id (or a
+# shared PI_DELEGATE_RUNS) never replays another project's tasks to a child.
+PROJECT="$(pwd -P)"
+if [ -s "$DIR/project" ]; then
+  [ "$(cat "$DIR/project")" = "$PROJECT" ] || die "run '$ID' belongs to $(cat "$DIR/project"); use another --id"
+elif ls "$DIR"/run-*.jsonl >/dev/null 2>&1; then
+  die "run '$ID' has no recorded project; use another --id"
+else
+  printf '%s
+' "$PROJECT" > "$DIR/project"
+fi
 N=$(ls "$DIR"/run-*.jsonl 2>/dev/null | wc -l); N=$((N+1))
 LOG="$DIR/run-$N.jsonl"
 printf '%s\n' "$TASK" > "$DIR/task-$N.md"
 SYSTEM="$(cat "$SKILL_DIR/prompts/$PROMPT")"
 
 run_child() {  # runs TASK_RUN on ENGINE/MODEL into $LOG; sets RC
-  echo "pi-delegate: role=$ROLE model=$MODEL thinking=$THINK id=$ID turn=$N cwd=$PWD" >&2
+  echo "pi-delegate: role=$ROLE model=$MODEL thinking=${THINK:-default} id=$ID turn=$N cwd=$PWD" >&2
   if [ "$ENGINE" = claude ]; then
     # Claude Code child. Its sessions need a UUID, so map --id to one kept in the run dir.
     # The task goes in on stdin: --tools/--allowedTools are variadic and would eat a positional prompt.
     if [ -s "$DIR/claude-session" ]; then SESS=(--resume "$(cat "$DIR/claude-session")")
     else UUID="$(cat /proc/sys/kernel/random/uuid)"; printf '%s\n' "$UUID" > "$DIR/claude-session"; SESS=(--session-id "$UUID"); fi
     printf '%s\n' "$TASK_RUN" | timeout --foreground "$TIMEOUT" claude -p --output-format stream-json --verbose \
-      "${SESS[@]}" --model "$MODEL" --effort "$THINK" \
+      "${SESS[@]}" --model "$MODEL" ${THINK:+--effort "$THINK"} \
       --tools="$TOOLS" --allowedTools="$TOOLS" --permission-mode dontAsk \
       --strict-mcp-config --disable-slash-commands --no-chrome \
       --system-prompt "$SYSTEM" > "$LOG" 2> "$DIR/stderr-$N.txt"
@@ -281,7 +297,7 @@ run_child() {  # runs TASK_RUN on ENGINE/MODEL into $LOG; sets RC
     timeout --foreground "$TIMEOUT" pi -p --mode json \
       --session-id "$(cat "$DIR/pi-session" 2>/dev/null || echo "$ID")" --session-dir "$RUNS/.sessions" \
       --no-extensions --no-skills \
-      --model "$MODEL" --thinking "$THINK" --tools "$TOOLS" \
+      --model "$MODEL" ${THINK:+--thinking "$THINK"} --tools "$TOOLS" \
       --system-prompt "$SYSTEM" \
       -- "$TASK_RUN" > "$LOG" 2> "$DIR/stderr-$N.txt"
     RC=$?

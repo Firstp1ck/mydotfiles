@@ -35,10 +35,11 @@ use, for example in your shell profile:
 | claude-review | Claude Code | `PI_DELEGATE_CLAUDE_REVIEW_MODEL` | Read-only Claude review |
 | review-all | both | review + claude-review | Only when two passes are requested or required |
 
-A pi setting is `<provider>/<model>` or `latest:<family>` (newest
-`openai-codex/gpt-<version>-<family>` that `pi --list-models` lists). A Claude
-setting is any value `claude --model` accepts. `PI_DELEGATE_THINKING` sets the
-default thinking level (`high` when unset). A role whose setting is empty exits
+A pi setting is `<provider>/<model>` or `latest:<provider>/<family>` (newest
+`<provider>/gpt-<version>-<family>` that `pi --list-models` lists). A Claude
+setting is any value `claude --model` accepts. `PI_DELEGATE_THINKING` or
+`--thinking` sets the thinking level; without either, the child uses its own
+default. A role whose setting is empty exits
 with status 2 and names the missing setting.
 
 ## Launch
@@ -66,7 +67,7 @@ model. Never use a family lookup when the user named an exact model.
   the original task, target paths, acceptance criteria, and validation evidence.
 - One writer may operate in a shared tree. Separate checkouts must be authorized
   and managed by the active harness; this skill creates none.
-- Artifacts land under `${XDG_CACHE_HOME:-~/.cache}/pi-delegate/<cwd basename>/<id>/`
+- Artifacts land under `${XDG_CACHE_HOME:-~/.cache}/pi-delegate/<cwd name>-<path hash>/<id>/`
   by default, or under `PI_DELEGATE_RUNS`. They hold task text, transcripts and
   session IDs, so both scripts reject a relative path or one inside a Git work
   tree. Keep IDs and inspect `final.md`, traces, exit status, and actual diffs.
@@ -83,7 +84,7 @@ model. Never use a family lookup when the user named an exact model.
 
 - Pass large context through named files; large inline diffs can exceed argv limits.
 - `--file -` needs available stdin; prefer a real file for managed automation.
-- Pi roles take `<provider>/<model>` or `latest:<family>` for `--model`. Claude
+- Pi roles take `<provider>/<model>` or `latest:<provider>/<family>` for `--model`. Claude
   roles pass the value to `claude --model` unchanged.
 - The driver uses complete role prompts. Children cannot ask interactive
   questions and must report unresolved decisions as `BLOCKED:`.
